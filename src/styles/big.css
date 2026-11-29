@@ -91,6 +91,7 @@
 }
 .big-tile .cover-img, .big-tile .cover-fallback { width: 100%; height: 100%; object-fit: cover; }
 .big-tile.is-box .cover-img { object-fit: contain; padding: 8%; }
+.big-tile.is-box .cover-img.is-hd { object-fit: cover; padding: 0; }
 .big-shelf.is-on .big-tile:not(.is-focus) { filter: brightness(0.82); }
 .big-tile.is-focus {
   transform: scale(1.09);

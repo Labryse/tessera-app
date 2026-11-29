@@ -18,6 +18,7 @@ mod share;
 mod shell;
 mod shots;
 mod steam;
+mod switch;
 mod themes;
 mod track;
 mod tracker;

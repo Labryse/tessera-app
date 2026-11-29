@@ -35,6 +35,8 @@ pub const SYSTEMS: &[System] = &[
     System { id: "ps2", name: "Sony - PlayStation 2", exts: &["iso", "chd"], dat: "redump/Sony - PlayStation 2.dat", cartridge: false, retroarch_core: "pcsx2" },
     System { id: "psp", name: "Sony - PlayStation Portable", exts: &["iso", "cso", "chd"], dat: "redump/Sony - PlayStation Portable.dat", cartridge: false, retroarch_core: "ppsspp" },
     System { id: "gc", name: "Nintendo - GameCube", exts: &["iso", "rvz", "gcm"], dat: "redump/Nintendo - GameCube.dat", cartridge: false, retroarch_core: "dolphin" },
+    // no public database of dumps: a game is known by its title id instead (see switch.rs)
+    System { id: "switch", name: "Nintendo - Switch", exts: &["nsp", "xci", "nsz", "xcz"], dat: "", cartridge: false, retroarch_core: "" },
 ];
 
 pub fn system(id: &str) -> Option<&'static System> {
@@ -61,6 +63,11 @@ pub const EMULATORS: &[EmuKind] = &[
     EmuKind { id: "snes9x", name: "Snes9x", exes: &["snes9x-x64.exe", "snes9x.exe"], systems: &["snes"], args: "\"{rom}\"" },
     EmuKind { id: "mesen", name: "Mesen", exes: &["mesen.exe"], systems: &["nes", "snes", "gb", "gbc"], args: "\"{rom}\"" },
     EmuKind { id: "project64", name: "Project64", exes: &["project64.exe"], systems: &["n64"], args: "\"{rom}\"" },
+    EmuKind { id: "eden", name: "Eden", exes: &["eden.exe"], systems: &["switch"], args: "-f -g \"{rom}\"" },
+    EmuKind { id: "citron", name: "Citron", exes: &["citron.exe"], systems: &["switch"], args: "-f -g \"{rom}\"" },
+    EmuKind { id: "sudachi", name: "Sudachi", exes: &["sudachi.exe"], systems: &["switch"], args: "-f -g \"{rom}\"" },
+    EmuKind { id: "yuzu", name: "yuzu", exes: &["yuzu.exe", "suyu.exe"], systems: &["switch"], args: "-f -g \"{rom}\"" },
+    EmuKind { id: "ryujinx", name: "Ryujinx", exes: &["ryujinx.exe"], systems: &["switch"], args: "--fullscreen \"{rom}\"" },
 ];
 
 pub fn emu_kind(id: &str) -> Option<&'static EmuKind> {
@@ -123,7 +130,7 @@ pub fn emulators(c: &Connection) -> Vec<Emulator> {
 }
 
 pub fn add_emulator(c: &Connection, path: &Path) -> Result<Emulator, String> {
-    let k = kind_for_exe(path).ok_or(crate::l("Bu dosya tanınan bir emülatör değil (mGBA, RetroArch, DuckStation, PCSX2, PPSSPP, Dolphin, melonDS, Snes9x, Mesen, Project64).", "This file is not a known emulator (mGBA, RetroArch, DuckStation, PCSX2, PPSSPP, Dolphin, melonDS, Snes9x, Mesen, Project64)."))?;
+    let k = kind_for_exe(path).ok_or(crate::l("Bu dosya tanınan bir emülatör değil (mGBA, RetroArch, DuckStation, PCSX2, PPSSPP, Dolphin, melonDS, Snes9x, Mesen, Project64, Eden, Ryujinx).", "This file is not a known emulator (mGBA, RetroArch, DuckStation, PCSX2, PPSSPP, Dolphin, melonDS, Snes9x, Mesen, Project64, Eden, Ryujinx)."))?;
     let p = path.to_string_lossy().to_string();
     c.execute(
         "INSERT INTO emulators (id, kind, name, path, args) VALUES (?1, ?1, ?2, ?3, ?4)
@@ -272,6 +279,9 @@ fn parse_dat(text: &str) -> Dat {
 
 /// the database for a system, downloaded once and kept for a month
 pub async fn dat(http: &reqwest::Client, cache: &Path, sys: &System) -> Option<Dat> {
+    if sys.dat.is_empty() {
+        return None;
+    }
     let file = cache.join(sys.dat.replace('/', "_"));
     let fresh = std::fs::metadata(&file)
         .and_then(|m| m.modified())
@@ -297,6 +307,8 @@ pub struct Rom {
     pub path: PathBuf,
     pub size: i64,
     pub crc: Option<String>,
+    /// a Switch game's title id (16 hex digits)
+    pub title_id: Option<String>,
 }
 
 fn crc_of_file(p: &Path) -> Option<String> {
@@ -344,6 +356,9 @@ fn walk(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
 pub fn find_roms(folder: &Path, sys: &System) -> Vec<Rom> {
     let mut files = vec![];
     walk(folder, 3, &mut files);
+    if sys.id == "switch" {
+        return crate::switch::find(files);
+    }
     let ext = |p: &Path| p.extension().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default();
     // a multi-disc game counts once: prefer its .m3u, otherwise its first disc
     let m3u_dirs: HashSet<PathBuf> = files.iter().filter(|p| ext(p) == "m3u").filter_map(|p| p.parent().map(Path::to_path_buf)).collect();
@@ -355,10 +370,10 @@ pub fn find_roms(folder: &Path, sys: &System) -> Vec<Rom> {
         if sys.cartridge {
             if sys.exts.contains(&e.as_str()) {
                 let crc = if size <= 512 * 1024 * 1024 { crc_of_file(&p) } else { None };
-                out.push(Rom { path: p, size, crc });
+                out.push(Rom { path: p, size, crc, title_id: None });
             } else if e == "zip" {
                 if let Some((crc, inner)) = crc_in_zip(&p, sys.exts) {
-                    out.push(Rom { path: p, size: inner, crc: Some(crc) });
+                    out.push(Rom { path: p, size: inner, crc: Some(crc), title_id: None });
                 }
             }
         } else if sys.exts.contains(&e.as_str()) {
@@ -370,7 +385,7 @@ pub fn find_roms(folder: &Path, sys: &System) -> Vec<Rom> {
             if !seen_games.insert(game) {
                 continue;
             }
-            out.push(Rom { path: p, size, crc: None });
+            out.push(Rom { path: p, size, crc: None, title_id: None });
         }
     }
     out
@@ -410,6 +425,9 @@ fn thumb(sys: &System, kind: &str, name: &str) -> String {
 }
 
 pub fn rom_id(sys: &System, rom: &Rom) -> String {
+    if let Some(t) = &rom.title_id {
+        return format!("rom:{}:{}", sys.id, t.to_lowercase());
+    }
     match &rom.crc {
         Some(c) => format!("rom:{}:{}", sys.id, c.to_lowercase()),
         None => format!("rom:{}:{}", sys.id, crate::scan::exe_id(&rom.path.to_string_lossy()).trim_start_matches("exe-")),
@@ -423,8 +441,10 @@ pub fn rom_meta(sys: &System, rom: &Rom, dat: Option<&Dat>, folder_id: i64) -> (
         rom.crc.as_ref().and_then(|c| d.by_crc.get(c).cloned()).or_else(|| d.by_name.get(&stem.to_lowercase()).cloned()).or_else(|| d.by_name.get(&strip_disc(&stem).to_lowercase()).cloned())
     });
     let db_name = matched.clone().unwrap_or_else(|| stem.clone());
-    let (title, region) = display_name(&db_name);
-    let art = |kind| thumb(sys, kind, &db_name);
+    let (title, region) = if sys.id == "switch" { (crate::switch::clean(&stem), None) } else { display_name(&db_name) };
+    // libretro has no Switch thumbnails; those come from the title id afterwards
+    let art = |kind| if sys.id == "switch" { Value::Null } else { json!(thumb(sys, kind, &db_name)) };
+    let shots = if sys.id == "switch" { json!([]) } else { json!([art("Named_Titles"), art("Named_Snaps")]) };
     let meta = json!({
         "name": title,
         "type": 0,
@@ -435,7 +455,7 @@ pub fn rom_meta(sys: &System, rom: &Rom, dat: Option<&Dat>, folder_id: i64) -> (
         "hero": art("Named_Snaps"),
         "header": Value::Null,
         "logo": Value::Null,
-        "screenshots": [art("Named_Titles"), art("Named_Snaps")],
+        "screenshots": shots,
         "romPath": rom.path.to_string_lossy(),
         "romFolder": folder_id,
         "system": sys.id,

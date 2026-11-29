@@ -11,11 +11,14 @@ import achData from './achievements.json';
 
 import { lang, t as tr } from '../lib/i18n';
 export type PlatformId = 'steam' | 'xbox' | 'battlenet' | 'ubisoft' | 'ea' | 'epic' | 'gog' | 'local'
-  | 'gba' | 'gb' | 'gbc' | 'nes' | 'snes' | 'n64' | 'nds' | 'genesis' | 'ps1' | 'ps2' | 'psp' | 'gc';
+  | 'gba' | 'gb' | 'gbc' | 'nes' | 'snes' | 'n64' | 'nds' | 'genesis' | 'ps1' | 'ps2' | 'psp' | 'gc' | 'switch';
 
 export const isSystem = (p: PlatformId) => PLATFORMS[p]?.kind === 'system';
 /** handhelds whose games are shown as cartridges */
 export const CARTRIDGE = new Set<PlatformId>(['gba', 'gb', 'gbc']);
+/** systems whose art is sharp and full-bleed, not pixel art on a box */
+export const HD_SYSTEMS = new Set<PlatformId>(['switch']);
+export const isPixel = (p: PlatformId) => isSystem(p) && !HD_SYSTEMS.has(p);
 
 export interface Platform {
   id: PlatformId;
@@ -47,6 +50,7 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
   ps2: { id: 'ps2', name: tr('PlayStation 2'), kind: 'system', reportsTime: false, short: 'PS2' },
   psp: { id: 'psp', name: 'PSP', kind: 'system', reportsTime: false, short: 'PSP' },
   gc: { id: 'gc', name: tr('GameCube'), kind: 'system', reportsTime: false, short: 'GC' },
+  switch: { id: 'switch', name: 'Nintendo Switch', kind: 'system', reportsTime: false, short: 'Switch' },
 };
 
 export type Status = 'playing' | 'played' | 'backlog' | 'paused' | 'completed' | 'hundred' | 'endless' | 'dropped';

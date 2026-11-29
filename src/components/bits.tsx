@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import type { Game, Status } from '../data/library';
-import { PLATFORMS, STATUSES, isSystem } from '../data/library';
+import { HD_SYSTEMS, PLATFORMS, STATUSES, isSystem } from '../data/library';
 
 import { t as tr } from '../lib/i18n';
 /** the current time, refreshed every `ms` (for live timers) */
@@ -93,7 +93,7 @@ export function Cover({ game, className = '', style }: { game: Game; className?:
   if (src && !failed) {
     return (
       <img
-        className={`cover-img ${isSystem(game.platform) ? 'is-box' : ''} ${className}`}
+        className={`cover-img ${isSystem(game.platform) ? 'is-box' : ''} ${HD_SYSTEMS.has(game.platform) ? 'is-hd' : ''} ${className}`}
         src={src}
         alt=""
         loading="lazy"

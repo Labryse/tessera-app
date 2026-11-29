@@ -299,7 +299,7 @@ export const game: Record<string, Line> = {
   "oyun klasörü yok": "no game folders",
   "Elle ekle": "Add by hand",
   "Emülatör ekle": "Add emulator",
-  "mGBA, RetroArch, DuckStation, PCSX2, PPSSPP, Dolphin gibi bir emülatörün programını seç.": "Choose an emulator program such as mGBA, RetroArch, DuckStation, PCSX2, PPSSPP or Dolphin.",
+  "mGBA, RetroArch, DuckStation, PCSX2, PPSSPP, Dolphin, Eden gibi bir emülatörün programını seç.": "Choose an emulator program such as mGBA, RetroArch, DuckStation, PCSX2, PPSSPP, Dolphin or Eden.",
   "Bilgisayarında bulundu": "Found on your PC",
   "Oyun klasörleri": "Game folders",
   "Klasör ekle": "Add folder",

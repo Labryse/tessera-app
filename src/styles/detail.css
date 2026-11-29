@@ -13,6 +13,7 @@
 }
 @keyframes coverIn { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
 .dh-cover .cover-img.is-box { padding: 6%; background: var(--raised); }
+.dh-cover .cover-img.is-box.is-hd { padding: 0; object-fit: cover; }
 .dh-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-bottom: 2px; }
 .dh-main h1 { font-size: 32px; line-height: 38px; letter-spacing: -0.022em; text-wrap: balance; }
 .dh-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--muted); }

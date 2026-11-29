@@ -117,6 +117,7 @@ async fn scan_folder(st: &AppState, folder_id: i64) -> Res<ScanResult> {
     let path = PathBuf::from(&f.path);
     let roms = tauri::async_runtime::spawn_blocking(move || retro::find_roms(&path, sys)).await.map_err(e)?;
     let dat = retro::dat(&st.http, &st.dir.join("dats"), sys).await;
+    let nx = if sys.id == "switch" { crate::switch::lookup(st, &roms).await } else { Default::default() };
 
     // everything that needs the database happens in this block, before any waiting
     let (added, matched, mut restored, new_ids) = {
@@ -128,7 +129,10 @@ async fn scan_folder(st: &AppState, folder_id: i64) -> Res<ScanResult> {
     let mut new_ids = vec![];
     for rom in &roms {
         let id = retro::rom_id(sys, rom);
-        let (title, mut m) = retro::rom_meta(sys, rom, dat.as_ref(), folder_id);
+        let (mut title, mut m) = retro::rom_meta(sys, rom, dat.as_ref(), folder_id);
+        if let Some(info) = rom.title_id.as_ref().and_then(|t| nx.get(t).map(|i| (t, i))) {
+            title = crate::switch::apply(&mut m, info.0, info.1);
+        }
         if !m["rom"]["match"].is_null() {
             matched += 1;
         }
@@ -224,7 +228,7 @@ pub fn remove_rom_folder(st: State<AppState>, id: i64, remove_games: bool) -> Re
 const SYSTEM_WORDS: &[(&str, &str)] = &[
     ("gba", "Game Boy Advance"), ("gb", "Game Boy"), ("gbc", "Game Boy Color"), ("nes", "NES"), ("snes", "Super NES"),
     ("n64", "Nintendo 64"), ("nds", "Nintendo DS"), ("genesis", "Mega Drive"), ("ps1", "PlayStation"), ("ps2", "PlayStation 2"),
-    ("psp", "PlayStation Portable"), ("gc", "GameCube"),
+    ("psp", "PlayStation Portable"), ("gc", "GameCube"), ("switch", "Nintendo Switch"),
 ];
 
 /// lowercase words without accents or filler ("Pokémon FireRed Version" → pokemon, firered)
@@ -612,6 +616,57 @@ mod tests {
         let c = st.db.lock().unwrap();
         c.execute("INSERT INTO rom_folders (path, system, emulator_id) VALUES (?1, 'gba', NULL)", params![path.to_string_lossy()]).unwrap();
         c.last_insert_rowid()
+    }
+
+    /// a Switch folder with a base game, its update, an NSP named only by its ticket and an unknown XCI
+    #[test]
+    #[ignore = "asks api.nlib.cc and reads Eden on the desktop"]
+    fn switch_folder() {
+        let base = std::env::temp_dir().join("tessera-switch-e2e");
+        let _ = std::fs::remove_dir_all(&base);
+        let roms = base.join("Switch");
+        std::fs::create_dir_all(&roms).unwrap();
+        let nsp = |tik: &str| {
+            let names = format!("{tik}.tik\0");
+            let mut b = b"PFS0".to_vec();
+            b.extend(1u32.to_le_bytes());
+            b.extend((names.len() as u32).to_le_bytes());
+            b.extend(0u32.to_le_bytes());
+            b.extend(vec![0u8; 24]);
+            b.extend(names.as_bytes());
+            b
+        };
+        std::fs::write(roms.join("Zelda BOTW [01007EF00011E000][v0].nsp"), b"x").unwrap();
+        std::fs::write(roms.join("Zelda BOTW [01007EF00011E800][v786432].nsp"), b"x").unwrap();
+        std::fs::write(roms.join("mario.nsp"), nsp("01000000000100000000000000000000")).unwrap();
+        std::fs::write(roms.join("Some Game (USA).xci"), b"x").unwrap();
+
+        let st = state(&base.join("pc"));
+        let fid = {
+            let c = st.db.lock().unwrap();
+            let eden = PathBuf::from(std::env::var("USERPROFILE").unwrap()).join("Desktop").join("Eden").join("eden.exe");
+            if eden.exists() {
+                println!("emulator: {}", retro::add_emulator(&c, &eden).unwrap().name);
+            }
+            c.execute("INSERT INTO rom_folders (path, system, emulator_id) VALUES (?1, 'switch', NULL)", params![roms.to_string_lossy()]).unwrap();
+            c.last_insert_rowid()
+        };
+        let r = tauri::async_runtime::block_on(scan_folder(&st, fid)).unwrap();
+        println!("scan: total {} matched {} added {}", r.total, r.matched, r.added);
+        assert_eq!(r.total, 3, "the update is not a game of its own");
+        assert_eq!(r.matched, 2);
+        let c = st.db.lock().unwrap();
+        let mut q = c.prepare("SELECT id, title, meta_json FROM games ORDER BY id").unwrap();
+        for (id, t, m) in q.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?))).unwrap().flatten() {
+            let m: Value = serde_json::from_str(&m).unwrap();
+            println!("{id} | {t} | cover {} | hero {} | shots {} | {:?}", m["cover"], m["hero"], m["screenshots"].as_array().map_or(0, |a| a.len()), m["short"].as_str().map(|s| s.chars().take(60).collect::<String>()));
+        }
+        if let Some(e) = retro::emulator_for(&c, fid, "switch") {
+            println!("launches with {} {:?}", e.name, retro::split_args(&e.args));
+        }
+        drop(q);
+        drop(c);
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     /// two PCs and one cloud folder, using a copy of this PC's GBA ROMs

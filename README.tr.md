@@ -28,7 +28,7 @@ Haftada ne kadar oynadığını, en çok hangi saatlerde oynadığını ve sıra
 
 ![Retro](docs/screenshots/tr/retro.webp)
 
-ROM klasörünü gösterirsin; Tessera oyunları tanır, kapaklarını bulur ve seçtiğin emülatörle açar. RetroAchievements hesabını bağlarsan başarımlar da görünür.
+ROM klasörünü gösterirsin; Tessera oyunları tanır, kapaklarını bulur ve seçtiğin emülatörle açar. Switch oyunları (NSP, XCI) kimlik numaralarından tanınır; Eden, Ryujinx ya da başka bir Switch emülatörüyle açılır. RetroAchievements hesabını bağlarsan başarımlar da görünür.
 
 ## Geniş ekran
 

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { FolderOpen, Image as ImageIcon, SquarePen, ArrowLeft, Check, ChevronLeft, ChevronRight, Download, Eye, Heart, Lock, Play, Plus, Shapes, Share2, X } from 'lucide-react';
 import { isLightTheme, useStore } from '../store';
 import {
-  PLATFORMS, isSystem, lastPlayed, ratingWord, sessionMinutes, totalMinutes, tracksWithTessera,
+  PLATFORMS, isPixel, isSystem, lastPlayed, ratingWord, sessionMinutes, totalMinutes, tracksWithTessera,
   type Game, type RatingAxes,
 } from '../data/library';
 import { sampleHue, tame } from '../lib/accent';
@@ -92,7 +92,7 @@ export function GameDetail({ id }: { id: string }) {
     return () => { alive = false; };
   }, [needsAch, gid, update]);
 
-  const needsRa = !demo && !!g && isSystem(g.platform) && !g.achievements && !!g.rom;
+  const needsRa = !demo && !!g && isSystem(g.platform) && g.platform !== 'switch' && !g.achievements && !!g.rom;
   useEffect(() => {
     if (!needsRa || !gid) return;
     let alive = true;
@@ -156,7 +156,7 @@ export function GameDetail({ id }: { id: string }) {
   return (
     <div className="detail" style={vars}>
       {g.cover && <div className="detail-ambient" style={{ backgroundImage: `url("${g.cover}")` }} aria-hidden="true" />}
-      <div className={`hero ${isRetro ? 'is-pixel' : ''} ${coverAsHero ? 'is-cover' : ''}`}>
+      <div className={`hero ${isPixel(g.platform) ? 'is-pixel' : ''} ${coverAsHero ? 'is-cover' : ''}`}>
         {art && <img key={art} src={art} alt="" className="hero-art" />}
         <div className="hero-scrim" />
         <button className="hero-back" onClick={back}><ArrowLeft size={16} strokeWidth={1.8} /> {tr('Geri')}</button>
@@ -609,7 +609,7 @@ function Overview({ g, about, onTab }: { g: Game; about: string; onTab: (t: Tab)
       <div className="ov-cols">
         <div className="ov-main">
           <About g={g} about={about} />
-          <Gallery shots={g.screenshots} pixel={isSystem(g.platform)} />
+          <Gallery shots={g.screenshots} pixel={isPixel(g.platform)} />
           <MyShots g={g} />
         </div>
         <aside className="ov-rail" aria-label={tr('Oyun hakkında')}>

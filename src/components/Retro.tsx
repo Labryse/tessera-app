@@ -76,7 +76,7 @@ export function EmulatorsReal() {
           <button className="folder-cta" onClick={browseEmu}>
             <Cpu size={26} strokeWidth={1.4} />
             <span className="folder-cta-title">{t('Emülatör ekle')}</span>
-            <span className="muted">{t('mGBA, RetroArch, DuckStation, PCSX2, PPSSPP, Dolphin gibi bir emülatörün programını seç.')}</span>
+            <span className="muted">{t('mGBA, RetroArch, DuckStation, PCSX2, PPSSPP, Dolphin, Eden gibi bir emülatörün programını seç.')}</span>
           </button>
         )}
         <div className="emu-cards">
@@ -195,7 +195,7 @@ function AddFolder({ systems, emus, onDone }: { systems: RetroSystem[]; emus: Em
       setPath(p);
       // guess the system from the folder name ("GBA ROMS", "PS1", "snes")
       const n = p.toLowerCase();
-      const guess = ['gba', 'gbc', 'nds', 'n64', 'snes', 'nes', 'psp', 'ps2', 'ps1', 'genesis', 'gc', 'gb'].find((id) => n.includes(id) || n.includes(sysName(id).toLowerCase()));
+      const guess = ['switch', 'gba', 'gbc', 'nds', 'n64', 'snes', 'nes', 'psp', 'ps2', 'ps1', 'genesis', 'gc', 'gb'].find((id) => n.includes(id) || n.includes(sysName(id).toLowerCase()));
       if (guess) setSystem(guess);
     }
   };

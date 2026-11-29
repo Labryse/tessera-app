@@ -144,6 +144,7 @@ const CATALOG = [
   { name: 'PPSSPP', systems: 'PSP', found: false, ra: t('Var') },
   { name: t('Dolphin'), systems: t('GameCube, Wii'), found: false, ra: t('Var') },
   { name: 'melonDS', systems: t('Nintendo DS'), found: false, ra: t('Yok') },
+  { name: 'Eden', systems: 'Nintendo Switch', found: false, ra: t('Yok') },
 ];
 
 export function EmulatorsView() {

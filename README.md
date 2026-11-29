@@ -28,7 +28,7 @@ How much you play each week, the hours you play most, and how long it would take
 
 ![Retro](docs/screenshots/en/retro.webp)
 
-Point Tessera at your ROM folder. It recognises the games, finds their covers and opens them with the emulator you choose. Link your RetroAchievements account to see achievements as well.
+Point Tessera at your ROM folder. It recognises the games, finds their covers and opens them with the emulator you choose. Switch games (NSP, XCI) are recognised by their title id and open in Eden, Ryujinx or another Switch emulator. Link your RetroAchievements account to see achievements as well.
 
 ## Big screen
 

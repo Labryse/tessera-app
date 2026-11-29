@@ -141,6 +141,10 @@ async fn ra_lookup(st: &AppState, id: &str) -> Res<Option<i64>> {
         return Ok(Some(n));
     }
     let rom = m["romPath"].as_str().ok_or(crate::l("ROM yolu yok.", "No ROM path."))?.to_string();
+    // RetroAchievements has no Switch games, and hashing a 15 GB dump is no use
+    if m["system"] == "switch" {
+        return Ok(None);
+    }
     if rom.to_lowercase().ends_with(".7z") {
         return Err(crate::l("Sıkıştırılmış ROM’lar için başarım eşleşmesi henüz yok.", "Compressed ROMs can’t be matched for achievements yet.").into());
     }

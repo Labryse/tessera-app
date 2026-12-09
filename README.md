@@ -10,13 +10,13 @@ An open source game library for Windows that brings your Steam, Epic, GOG, Xbox,
 
 ## Library
 
-Games from every store show up in one list. A game you own in two stores becomes a single card, with the play time added up. Filter by genre, tag, play time, score or Steam Deck support, and build categories that fill themselves from filters, or bring over the collections you made in Steam. When you can't decide what to play, Tessera picks a game for you, from the whole library or just the category you are in, and you can narrow it to one or more genres and categories first.
+Games from every store show up in one list. A game you own in two stores becomes a single card, with the play time added up. Filter by genre, tag, play time, score or Steam Deck support, and build categories that fill themselves from filters, or bring over the collections you made in Steam. Coming from Playnite? Tessera reads its library and brings over play time, categories, favourites, scores, notes and statuses. The disk space page shows what each installed game takes up and points out the ones you haven't opened in months. When you can't decide what to play, Tessera picks a game for you, from the whole library or just the category you are in, and you can narrow it to one or more genres and categories first.
 
 ## Game page
 
 ![Game page](docs/screenshots/en/game.webp)
 
-A game's details, screenshots, achievements, your sessions and notes are on one page. At the bottom of the page are about twenty games like it, picked from its genres and ranked by how well they are liked. Store prices sit side by side. Game search opens on picks drawn from the games you play and rate highly, this week's best sellers, popular categories and every Steam tag; pick several genres at once and sort by best sellers, best rated, trending or new. When a game on your wishlist goes on sale you get a Windows notification.
+A game's details, screenshots, achievements, your sessions and notes are on one page. At the bottom of the page are about twenty games like it, picked from its genres and ranked by how well they are liked. Store prices sit side by side. Game search opens on picks drawn from the games you play and rate highly, this week's best sellers, popular categories and every Steam tag; pick several genres at once and sort by best sellers, best rated, trending or new. When a game on your wishlist goes on sale you get a Windows notification. Suggestions you don't want can be hidden with one click, and the games Epic and Steam are giving away right now sit at the top of the shop, with a notification when a new one starts if you want it.
 
 ## Statistics
 
@@ -40,13 +40,14 @@ A full-screen mode for the TV and a controller. Open it with F11, or with Start 
 
 ![Theme studio](docs/screenshots/en/theme-studio.webp)
 
-Five special themes go further than colour and change the whole app: Pixel, an 8-bit console; Blueprint, a technical drawing; Notebook, handwriting on ruled paper; Classic, a nineties desktop; and Deco, black lacquer and gold. Besides the ready-made themes you can make your own: colours, fonts, corners, a background picture, where the menu sits, a game list column, which parts are shown, even the words in the menu. Changes show on the app as you make them. Themes can be copied as code and shared.
+Five plain themes keep out of the way: Graphite, Linen, Abyss, Sorbet and Ember. Seven special themes go further than colour and change the whole app, down to the search box, buttons, switches and the way pages come in: Aero, Y2K glass with bubbles rising over a bright sky; Pixel, an 8-bit console; Classic, a nineties desktop; Phosphor, a green CRT terminal; Blueprint, a technical drawing; Notebook, handwriting on ruled paper; and Deco, black lacquer and gold. Besides the ready-made themes you can make your own: colours, fonts, corners, a background picture, effects over the screen (scanlines, a passing band of light, bubbles, snow, film grain), how pages come in, the shape of buttons, switches and bars, line weights, where the menu sits, a game list column, which parts are shown, even the words in the menu. Changes show on the app as you make them. Themes can be copied as code and shared.
 
 ## Privacy
 
 - No account is linked on its own; you choose what to link.
 - You sign in on the platform's own page, so Tessera never sees your password. Keys are kept in Windows Credential Manager.
 - Your data stays on your computer. Tessera has no server.
+- Once a day Tessera copies its database and keeps the last seven days; you can go back to any of them from the settings.
 - Error reports go nowhere unless you send them.
 
 [PRIVACY.md](PRIVACY.md) lists every server Tessera connects to and why.

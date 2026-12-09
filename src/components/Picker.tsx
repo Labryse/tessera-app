@@ -99,6 +99,14 @@ function reasons(g: Game): string[] {
   return out;
 }
 
+/** "Ne oynasam?" for the wide-screen mode: games of one length, installed first, each with its first reason */
+export function pickShelf(games: Game[], len: 'evening' | 'weekend' | 'long'): { g: Game; why: string }[] {
+  const snoozed = readSnoozed();
+  const fit = games.filter((g) => fits(g, 'all', len, false, snoozed, false));
+  const mixed = shuffle(fit).sort((a, b) => Number(b.installed) - Number(a.installed));
+  return mixed.slice(0, 14).map((g) => ({ g, why: reasons(g)[0] ?? '' }));
+}
+
 const shuffle = <T,>(a: T[]) => {
   const b = [...a];
   for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }

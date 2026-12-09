@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  BarChart3, Cpu, Download, Gamepad2, Library, Plus, Search, Settings, ListFilter, Star, Shapes, Pencil, Trash2, Newspaper, Bookmark, Users, Tag, Tv,
+  BarChart3, Cpu, HardDrive, Download, Gamepad2, Library, Plus, Search, Settings, ListFilter, Star, Shapes, Pencil, Trash2, Newspaper, Bookmark, Users, Tag, Tv,
 } from 'lucide-react';
 import { Cover, Mark, useNow } from './bits';
 import { clock, elapsed, SessionBar, typicalMinutes, usually } from './Session';
@@ -133,6 +133,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
         {lib(t('Yüklü'), { kind: 'installed' }, <Download {...ic} />, 'installed')}
         {lib(t('Favoriler'), { kind: 'favorites' }, <Star {...ic} />, 'favorites')}
         {item(t('İstatistikler'), { name: 'stats' }, route.name === 'stats', { icon: <BarChart3 {...ic} />, k: 'stats' })}
+        {games.some((g) => g.installed) && item(t('Disk alanı'), { name: 'disk' }, route.name === 'disk', { icon: <HardDrive {...ic} />, k: 'disk' })}
         {item(t('Güncellemeler'), { name: 'news' }, route.name === 'news', { icon: <Newspaper {...ic} />, k: 'news' })}
         {(wishlist || accounts.some((a) => a.platform === 'steam')) && item(t('İstek listesi'), { name: 'wishlist' }, route.name === 'wishlist', { icon: <Bookmark {...ic} />, count: onSale || undefined, k: 'wishlist' })}
         {item(t('Oyun ara'), { name: 'shop' }, route.name === 'shop', { icon: <Tag {...ic} />, k: 'shop' })}

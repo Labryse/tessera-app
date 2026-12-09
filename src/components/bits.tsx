@@ -225,3 +225,18 @@ export function Progress({ value, total, label }: { value: number; total: number
     </div>
   );
 }
+
+/** a settings row with a switch */
+export function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
+  return (
+    <div className="set-row">
+      <span className="set-text">
+        <span className="set-label">{label}</span>
+        {hint && <span className="set-hint">{hint}</span>}
+      </span>
+      <button role="switch" aria-checked={on} aria-label={label} className={`switch ${on ? 'is-on' : ''}`} onClick={() => onChange(!on)}>
+        <span className="switch-knob" />
+      </button>
+    </div>
+  );
+}

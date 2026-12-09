@@ -62,6 +62,65 @@ export interface Touches {
   second?: string;
   scrollbar?: 'base' | 'thin' | 'accent' | 'hidden';
 }
+/** what lies over the whole window: a screen's texture, light passing over it, things drifting by */
+export type ParticleKind = 'none' | 'bubbles' | 'snow' | 'sparkles' | 'embers';
+export interface Effects {
+  /** CRT lines, 0–100 */
+  scanlines?: number;
+  /** darker corners, 0–100 */
+  vignette?: number;
+  /** film grain, 0–100 */
+  grain?: number;
+  flicker?: boolean;
+  /** a band of light passing over the window */
+  sweep?: boolean;
+  sweepDir?: 'down' | 'up' | 'right';
+  /** seconds for one pass */
+  sweepSpeed?: number;
+  sweepColor?: string;
+  sweepStrength?: number;
+  particles?: ParticleKind;
+  particleColor?: string;
+  particleCount?: number;
+  /** seconds to cross the window */
+  particleSpeed?: number;
+  /** glow around text, 0–100 */
+  glow?: number;
+  coverTint?: 'none' | 'mono' | 'accent' | 'sepia';
+  /** a tinted cover shows its colours under the pointer */
+  coverReveal?: boolean;
+  coverLines?: boolean;
+  cursor?: 'base' | 'pixel' | 'crosshair';
+}
+/** how things arrive and answer */
+export interface Motion {
+  page?: 'base' | 'none' | 'fade' | 'rise' | 'zoom' | 'slide' | 'wipe' | 'steps' | 'blur';
+  /** per cent of the usual time: 50 is twice as fast */
+  speed?: number;
+  /** covers come in one after another */
+  tiles?: boolean;
+  press?: 'base' | 'press' | 'bounce' | 'wiggle';
+  /** a blinking caret in the search box */
+  caret?: boolean;
+}
+/** the shape of the controls and the weight of the lines */
+export interface Controls {
+  search?: 'base' | 'underline' | 'pill' | 'boxed' | 'prompt';
+  buttons?: 'base' | 'square' | 'pill' | 'brackets';
+  buttonCaps?: boolean;
+  switch?: 'base' | 'square' | 'thin' | 'check';
+  progress?: 'base' | 'thin' | 'thick' | 'striped' | 'segmented' | 'glow';
+  chips?: 'base' | 'outline' | 'square' | 'underline';
+  /** px: buttons, fields, chips */
+  lines?: number;
+  /** px: the lines between rows */
+  divider?: number;
+  /** px: the ring around what the keyboard is on */
+  focus?: number;
+  /** px: a frame around covers */
+  coverFrame?: number;
+  coverFrameColor?: string;
+}
 export const RULE_PROPS = [
   'background', 'color', 'border-color', 'border-width', 'border-radius', 'box-shadow', 'opacity',
   'font-size', 'font-weight', 'letter-spacing', 'text-transform', 'backdrop-filter', 'filter', 'display',
@@ -82,6 +141,9 @@ export interface CustomTheme {
   surface?: SurfaceSet | null;
   backdrop?: Backdrop | null;
   touches?: Touches | null;
+  effects?: Effects | null;
+  motion?: Motion | null;
+  controls?: Controls | null;
   layout?: LayoutSet | null;
   rules?: Rule[] | null;
   css?: string | null;
@@ -218,6 +280,195 @@ function touchesCss(t: Touches): string[] {
   return out;
 }
 
+// ---------------------------------------------------------------- effects, motion, controls
+
+/** the same scattering every time for the same theme */
+function seeded(seed: number) {
+  let x = seed || 1;
+  return () => { x = (x * 1664525 + 1013904223) % 4294967296; return x / 4294967296; };
+}
+const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+const FX = `${R} #fx`;
+const PIXEL_CURSOR = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='22' shape-rendering='crispEdges'%3E%3Cpolygon points='1,1 1,17 5,13 8,20 11,19 8,12 13,12' fill='%23fff' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E\") 1 1, auto";
+const GRAIN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
+
+/** one layer of particles: dots spread over a screen-high tile that repeats, moved by one tile */
+function particleLayer(kind: Exclude<ParticleKind, 'none'>, color: string, count: number, rnd: () => number, big: boolean): string {
+  const dots: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const x = (rnd() * 100).toFixed(1);
+    const y = (rnd() * 100).toFixed(1);
+    const base = kind === 'bubbles' ? (big ? 9 + rnd() * 18 : 4 + rnd() * 8) : kind === 'snow' ? (big ? 2.2 + rnd() * 2.4 : 1 + rnd() * 1.6) : (big ? 1.6 + rnd() * 1.8 : 0.8 + rnd() * 1.2);
+    const r = base.toFixed(1);
+    if (kind === 'bubbles') {
+      dots.push(`radial-gradient(circle at calc(${x}% - ${(base * 0.3).toFixed(1)}px) calc(${y}% - ${(base * 0.35).toFixed(1)}px), rgba(255, 255, 255, 0.85) 0 ${(base * 0.18).toFixed(1)}px, transparent ${(base * 0.24).toFixed(1)}px)`);
+      dots.push(`radial-gradient(circle at ${x}% ${y}%, color-mix(in srgb, ${color} 10%, transparent) 0 ${(base * 0.72).toFixed(1)}px, color-mix(in srgb, ${color} 70%, transparent) ${(base * 0.9).toFixed(1)}px, transparent ${r}px)`);
+    } else if (kind === 'sparkles') {
+      dots.push(`radial-gradient(circle at ${x}% ${y}%, ${color} 0 ${(base * 0.5).toFixed(1)}px, color-mix(in srgb, ${color} 35%, transparent) ${r}px, transparent ${(base * 3).toFixed(1)}px)`);
+    } else {
+      dots.push(`radial-gradient(circle at ${x}% ${y}%, ${color} 0 ${r}px, transparent ${(base + 1).toFixed(1)}px)`);
+    }
+  }
+  return dots.join(', ');
+}
+
+function effectsCss(e: Effects, seed: string): string[] {
+  const out: string[] = [];
+  const lines = num(e.scanlines, 0, 100, 0);
+  if (lines) out.push(`${FX} .fx-lines { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, ${(lines / 100 * 0.45).toFixed(3)}) 0 1px, transparent 1px 3px); }`);
+  const vig = num(e.vignette, 0, 100, 0);
+  if (vig) out.push(`${FX} .fx-vig { background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(0, 0, 0, ${(vig / 100 * 0.8).toFixed(3)}) 100%); }`);
+  const grain = num(e.grain, 0, 100, 0);
+  if (grain) out.push(`${FX} .fx-grain { inset: -50%; background: ${GRAIN}; opacity: ${(grain / 100 * 0.35).toFixed(3)}; mix-blend-mode: overlay; animation: fxGrain 0.9s steps(6) infinite; }`);
+  if (e.flicker) out.push(`${FX} { animation: fxFlicker 5s steps(1) infinite; }`);
+  if (e.sweep) {
+    const c = col(e.sweepColor) ?? 'var(--accent)';
+    const a = num(e.sweepStrength, 0, 100, 30);
+    const sp = num(e.sweepSpeed, 2, 60, 9);
+    const ink = `color-mix(in srgb, ${c} ${Math.round(a * 0.6)}%, transparent)`;
+    if (e.sweepDir === 'right') {
+      out.push(`${FX} .fx-sweep { top: 0; bottom: 0; left: 0; width: 22vw; background: linear-gradient(90deg, transparent, ${ink}, transparent); animation: fxSweepX ${sp}s linear infinite; }`);
+    } else {
+      out.push(`${FX} .fx-sweep { left: 0; right: 0; top: 0; height: 22vh; background: linear-gradient(180deg, transparent, ${ink}, transparent); animation: fxSweepY ${sp}s linear infinite ${e.sweepDir === 'up' ? 'reverse' : 'normal'}; }`);
+    }
+  }
+  const pk = e.particles ?? 'none';
+  if (pk !== 'none') {
+    const c = col(e.particleColor) ?? (pk === 'embers' ? '#ff9a3c' : pk === 'snow' ? '#ffffff' : 'var(--accent)');
+    const n = Math.round(num(e.particleCount, 2, 60, 18));
+    const sp = num(e.particleSpeed, 4, 180, 40);
+    const rnd = seeded(hash(seed + pk));
+    const up = pk === 'bubbles' || pk === 'embers';
+    const still = pk === 'sparkles';
+    for (const [cls, big, mult] of [['fx-parts-a', true, 1], ['fx-parts-b', false, 0.62]] as const) {
+      const anim = still ? `fxTwinkle ${(3 + rnd() * 3).toFixed(1)}s ease-in-out infinite ${big ? '' : 'alternate-reverse'}` : `${up ? 'fxUp' : 'fxDown'} ${(sp * mult).toFixed(1)}s linear infinite`;
+      out.push(`${FX} .${cls} { top: ${still ? '0' : up ? '0' : '-100vh'}; height: ${still ? '100vh' : '200vh'}; background: ${particleLayer(pk, c, big ? n : Math.round(n * 1.4), rnd, big)}; background-size: 100% 100vh; animation: ${anim}; ${pk === 'embers' ? 'mix-blend-mode: screen;' : ''} }`);
+    }
+  }
+  const glow = num(e.glow, 0, 100, 0);
+  if (glow) out.push(`${R} .app { text-shadow: 0 0 ${(glow / 100 * 10).toFixed(1)}px color-mix(in srgb, var(--accent) ${Math.round(30 + glow / 2)}%, transparent); }`);
+  const covers = `${R} .tile-cover .cover-img, ${R} .fc-img, ${R} img.continue-art, ${R} .find-cat-img`;
+  const reveal = `${R} .tile-hit:hover .cover-img, ${R} .tile-hit:focus-visible .cover-img, ${R} .fc:hover .fc-img, ${R} .continue-card:hover img.continue-art, ${R} .find-cat:hover .find-cat-img`;
+  switch (e.coverTint) {
+    case 'mono': out.push(`${covers} { filter: grayscale(1) contrast(1.08); transition: filter 0.35s var(--ease); }`); break;
+    case 'sepia': out.push(`${covers} { filter: sepia(0.85) saturate(0.9); transition: filter 0.35s var(--ease); }`); break;
+    case 'accent': out.push(`${covers} { filter: grayscale(1) brightness(0.95) contrast(1.1); transition: filter 0.35s var(--ease); }`,
+      `${R} .tile-cover::before { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--accent); mix-blend-mode: color; opacity: 0.85; pointer-events: none; transition: opacity 0.35s var(--ease); }`,
+      ...(e.coverReveal !== false ? [`${R} .tile-hit:hover .tile-cover::before, ${R} .tile-hit:focus-visible .tile-cover::before { opacity: 0; }`] : [])); break;
+  }
+  if (e.coverTint && e.coverTint !== 'none' && e.coverReveal !== false) out.push(`${reveal} { filter: none; }`);
+  if (e.coverLines) out.push(`${R} .tile-cover::after { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px); }`);
+  if (e.cursor === 'pixel') out.push(`${R} body, ${R} button, ${R} a, ${R} [role='button'], ${R} label { cursor: ${PIXEL_CURSOR}; }`);
+  if (e.cursor === 'crosshair') out.push(`${R} body, ${R} button, ${R} a, ${R} [role='button'], ${R} label { cursor: crosshair; }`);
+  return out;
+}
+
+const PAGE_IN: Record<string, string> = {
+  fade: 'from { opacity: 0; }',
+  rise: 'from { opacity: 0; transform: translateY(26px); }',
+  zoom: 'from { opacity: 0; transform: scale(0.96); }',
+  slide: 'from { opacity: 0; transform: translateX(-34px); }',
+  wipe: 'from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); }',
+  steps: 'from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); }',
+  blur: 'from { opacity: 0; filter: blur(12px); }',
+};
+
+function motionCss(m: Motion): string[] {
+  const out: string[] = [];
+  const k = num(m.speed, 25, 300, 100) / 100;
+  const page = m.page ?? 'base';
+  if (page === 'none') out.push(`${R} .route, ${R} .page, ${R} .detail-main { animation: none !important; }`);
+  else if (page !== 'base' && PAGE_IN[page]) {
+    const d = (page === 'wipe' || page === 'steps' ? 0.6 : 0.42) * k;
+    out.push(`@keyframes fxPage { ${PAGE_IN[page]} }`,
+      `${R} .route, ${R} .detail-main { animation: fxPage ${d.toFixed(2)}s ${page === 'steps' ? 'cubic-bezier(0.25, 0.8, 0.3, 1)' : 'var(--ease)'} both !important; }`);
+  } else if (k !== 1) {
+    out.push(`${R} .route { animation-duration: ${(0.32 * k).toFixed(2)}s; } ${R} .detail-main { animation-duration: ${(0.28 * k).toFixed(2)}s; }`);
+  }
+  if (k !== 1) {
+    out.push(`${R} .tile-in, ${R} .fc, ${R} .free-card { animation-duration: ${(0.45 * k).toFixed(2)}s; animation-delay: calc(var(--i, 0) * ${Math.round(22 * k)}ms); }`,
+      `${R} .tile-cover, ${R} .btn, ${R} .nav-item, ${R} .chip, ${R} .switch-knob { transition-duration: ${(0.25 * k).toFixed(2)}s; }`);
+  }
+  if (m.tiles === false) out.push(`${R} .tile-in, ${R} .fc, ${R} .free-card, ${R} .ach-list li { animation: none; }`);
+  switch (m.press) {
+    case 'press': out.push(`${R} .btn:active, ${R} .chip:active, ${R} .icon-btn:active { transform: scale(0.94); transition: transform 0.08s; }`); break;
+    case 'bounce': out.push(`@keyframes fxBounce { 40% { transform: scale(0.92); } 75% { transform: scale(1.05); } }`, `${R} .btn:active, ${R} .chip:active { animation: fxBounce 0.32s var(--ease); }`); break;
+    case 'wiggle': out.push(`@keyframes fxWiggle { 25% { transform: rotate(-2.5deg); } 75% { transform: rotate(2.5deg); } }`, `${R} .btn:hover, ${R} .chip:hover { animation: fxWiggle 0.3s ease-in-out; }`); break;
+  }
+  if (m.caret) out.push(`${R} .search-trigger span { white-space: nowrap; overflow: hidden; }`,
+    `${R} .search-trigger span::after { content: ''; display: inline-block; width: 2px; height: 1.05em; margin-left: 3px; vertical-align: -0.15em; background: var(--accent); animation: fxBlink 1.05s steps(1) infinite; }`);
+  return out;
+}
+
+function controlsCss(c: Controls): string[] {
+  const out: string[] = [];
+  const lw = c.lines != null ? num(c.lines, 0, 4, 1) : null;
+  const st = c.search ?? 'base';
+  const sr = `${R} .search-trigger`;
+  switch (st) {
+    case 'underline': out.push(`${sr} { background: transparent; border: 0; border-bottom: ${lw ?? 1.5}px solid var(--control); border-radius: 0; box-shadow: none; } ${sr}:hover { border-bottom-color: var(--accent); }`); break;
+    case 'pill': out.push(`${sr} { border-radius: 999px; padding: 0 14px; background: var(--raised); border: ${lw ?? 1}px solid var(--border); } ${sr}:hover { border-color: var(--accent); }`); break;
+    case 'boxed': out.push(`${sr} { border-radius: 0; background: var(--ground); border: ${lw ?? 2}px solid var(--text); box-shadow: 3px 3px 0 var(--text); } ${sr}:hover { box-shadow: 3px 3px 0 var(--accent); border-color: var(--accent); }`); break;
+    case 'prompt': out.push(`${sr} { border-radius: 0; background: transparent; border: ${lw ?? 1}px dashed var(--control); font-family: ui-monospace, Consolas, monospace; } ${sr} svg { display: none; }`,
+      `${sr} span { white-space: nowrap; overflow: hidden; } ${sr} span::before { content: '> '; color: var(--accent); }`,
+      `${sr} span::after { content: ''; display: inline-block; width: 0.55em; height: 1.05em; margin-left: 3px; vertical-align: -0.15em; background: var(--accent); animation: fxBlink 1.05s steps(1) infinite; }`); break;
+  }
+  const btn = `${R} .btn`;
+  switch (c.buttons) {
+    case 'square': out.push(`${btn}, ${R} .icon-btn, ${R} .segmented, ${R} .segmented button { border-radius: 2px; }`); break;
+    case 'pill': out.push(`${btn}, ${R} .segmented, ${R} .segmented button { border-radius: 999px; }`); break;
+    case 'brackets': { const b = `${R} .btn:not(.btn-icon)`; out.push(`${btn} { border-radius: 0; } ${b}::before { content: '['; margin-right: 0.35em; opacity: 0.7; } ${b}::after { content: ']'; margin-left: 0.35em; opacity: 0.7; }`); break; }
+  }
+  if (c.buttonCaps) out.push(`${btn} { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.92em; }`);
+  if (lw != null) out.push(`${btn}, ${R} .chip, ${R} .field, ${R} .segmented { border-width: ${lw}px; border-style: solid; }`);
+  switch (c.switch) {
+    case 'square': out.push(`${R} .switch, ${R} .switch-knob { border-radius: 3px; }`); break;
+    case 'thin': out.push(`${R} .switch { height: 10px; margin: 7px 0; overflow: visible; } ${R} .switch-knob { top: -5px; left: -2px; width: 20px; height: 20px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }`); break;
+    case 'check': out.push(`${R} .switch { width: 22px; height: 22px; border-radius: 4px; background: var(--raised); box-shadow: inset 0 0 0 ${lw ?? 1.5}px var(--control); }`,
+      `${R} .switch-knob { display: none; } ${R} .switch.is-on { background: var(--accent); box-shadow: none; }`,
+      `${R} .switch.is-on::after { content: ''; position: absolute; left: 7px; top: 3px; width: 6px; height: 11px; border: solid var(--accent-ink); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }`); break;
+  }
+  const pr = `${R} .progress`;
+  switch (c.progress) {
+    case 'thin': out.push(`${pr} { height: 3px; }`); break;
+    case 'thick': out.push(`${pr} { height: 12px; }`); break;
+    case 'striped': out.push(`@keyframes fxStripes { to { background-position: 28px 0; } }`,
+      `${pr} { height: 10px; } ${pr} span { background: repeating-linear-gradient(135deg, var(--accent) 0 7px, color-mix(in srgb, var(--accent) 65%, var(--text)) 7px 14px); background-size: 28px 100%; animation: grow 0.9s var(--ease) both, fxStripes 0.8s linear infinite; }`); break;
+    case 'segmented': out.push(`${pr} { height: 10px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--active) 0 8px, transparent 8px 10px); } ${pr} span { border-radius: 0; background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 10px); }`); break;
+    case 'glow': out.push(`${pr} { overflow: visible; } ${pr} span { box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 70%, transparent); }`); break;
+  }
+  const ch = `${R} .chip, ${R} .find-chips button`;
+  switch (c.chips) {
+    case 'outline': out.push(`${ch} { background: transparent; box-shadow: inset 0 0 0 ${lw ?? 1}px var(--border); } ${R} .chip.is-on, ${R} .find-chips button[aria-pressed='true'] { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 ${lw ?? 1.5}px var(--accent); }`); break;
+    case 'square': out.push(`${ch} { border-radius: 3px; }`); break;
+    case 'underline': out.push(`${ch} { background: transparent; border-radius: 0; box-shadow: inset 0 -${lw ?? 2}px 0 transparent; padding: 0 6px; } ${R} .chip.is-on, ${R} .find-chips button[aria-pressed='true'] { background: transparent; color: var(--text); box-shadow: inset 0 -${lw ?? 2}px 0 var(--accent); }`); break;
+  }
+  if (c.divider != null) out.push(`${R} .set-row + .set-row, ${R} .disk-row, ${R} .panel-head { border-top-width: ${num(c.divider, 0, 4, 1)}px; } ${R} { --rule-width: ${num(c.divider, 0, 4, 1)}px; }`);
+  if (c.focus != null) out.push(`${R} :focus-visible { outline-width: ${num(c.focus, 1, 5, 2)}px !important; outline-offset: ${Math.round(num(c.focus, 1, 5, 2))}px; }`);
+  const fr = c.coverFrame != null ? num(c.coverFrame, 0, 8, 0) : 0;
+  if (fr) out.push(`${R} .tile-cover { outline: ${fr}px solid ${col(c.coverFrameColor) ?? 'var(--text)'}; outline-offset: -${fr}px; }`);
+  return out;
+}
+
+/** the shared keyframes and the layer the effects are drawn on */
+const FX_BASE = `
+#fx { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; }
+#fx > i { position: absolute; inset: 0; display: block; }
+#fx > .fx-parts-a, #fx > .fx-parts-b { left: 0; right: 0; bottom: auto; }
+#fx > .fx-sweep { inset: auto; }
+@keyframes fxGrain { 0% { transform: translate(0, 0); } 20% { transform: translate(-6%, 4%); } 40% { transform: translate(5%, -3%); } 60% { transform: translate(-3%, -6%); } 80% { transform: translate(6%, 5%); } }
+@keyframes fxFlicker { 0%, 100% { opacity: 1; } 41% { opacity: 0.82; } 42% { opacity: 1; } 77% { opacity: 0.9; } 78% { opacity: 1; } }
+@keyframes fxSweepY { from { transform: translateY(-25vh); } to { transform: translateY(125vh); } }
+@keyframes fxSweepX { from { transform: translateX(-25vw); } to { transform: translateX(125vw); } }
+@keyframes fxUp { from { transform: translateY(0); } to { transform: translateY(-100vh); } }
+@keyframes fxDown { from { transform: translateY(0); } to { transform: translateY(100vh); } }
+@keyframes fxTwinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@keyframes fxBlink { 50% { opacity: 0; } }
+html.reduce-motion #fx, html.reduce-motion #fx > i, html.reduce-motion .search-trigger span::after { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { #fx, #fx > i { animation: none !important; } }
+:root.reduce-motion[data-custom][data-theme] .route, :root.reduce-motion[data-custom][data-theme] .detail-main, :root.reduce-motion[data-custom][data-theme] .btn, :root.reduce-motion[data-custom][data-theme] .chip, :root.reduce-motion[data-custom][data-theme] .progress span { animation: none !important; }
+`;
+
 const SHADOWS: Record<string, string> = {
   none: 'none',
   soft: '0 10px 30px -10px rgba(0, 0, 0, 0.35)',
@@ -308,6 +559,10 @@ export function compile(t: CustomTheme): string {
   else if (!t.backdrop && t.background) out.push(`${R} body { background: ${val(t.background)}; background-attachment: fixed; }`);
 
   if (t.touches) out.push(...touchesCss(t.touches));
+  if (t.effects) out.push(...effectsCss(t.effects, t.id + t.name));
+  if (t.motion) out.push(...motionCss(t.motion));
+  if (t.controls) out.push(...controlsCss(t.controls));
+  if (t.effects || t.motion || t.controls) out.unshift(FX_BASE);
   out.push(...layoutCss(t.layout, R));
 
   for (const rule of (t.rules ?? []).slice(0, 300)) {
@@ -326,16 +581,49 @@ export function compile(t: CustomTheme): string {
   return t.css ? `${css}\n${safeCss(t.css)}` : css;
 }
 
+/** does the theme draw anything over the window */
+export function hasFx(t: CustomTheme | null): boolean {
+  const e = t?.effects;
+  return !!e && !!(num(e.scanlines, 0, 100, 0) || num(e.vignette, 0, 100, 0) || num(e.grain, 0, 100, 0) || e.flicker || e.sweep || (e.particles && e.particles !== 'none'));
+}
+
+/** the layer effects are drawn on, made only when a theme has some */
+function fxLayer(on: boolean) {
+  let el = document.getElementById('fx');
+  if (!on) { el?.remove(); return; }
+  if (el) return;
+  el = document.createElement('div');
+  el.id = 'fx';
+  el.setAttribute('aria-hidden', 'true');
+  for (const c of ['fx-parts-b', 'fx-parts-a', 'fx-sweep', 'fx-lines', 'fx-grain', 'fx-vig']) {
+    const i = document.createElement('i');
+    i.className = c;
+    el.appendChild(i);
+  }
+  document.body.appendChild(el);
+}
+
 let styleEl: HTMLStyleElement | null = null;
 
 /** puts a theme on the page (null takes it off) */
 export function applyCustom(t: CustomTheme | null) {
   const root = document.documentElement;
+  // the same element is kept while a theme stays on, so running animations are not restarted
+  if (t && styleEl?.isConnected) {
+    root.dataset.theme = t.base;
+    root.dataset.custom = t.id;
+    showLayout(t.layout);
+    fxLayer(hasFx(t));
+    const css = compile(t);
+    if (styleEl.textContent !== css) styleEl.textContent = css;
+    return;
+  }
   styleEl?.remove();
   document.querySelectorAll('style#custom-theme').forEach((el) => el.remove());
   styleEl = null;
   delete root.dataset.custom;
   showLayout(t?.layout);
+  fxLayer(hasFx(t));
   if (!t) return;
   root.dataset.theme = t.base;
   root.dataset.custom = t.id;

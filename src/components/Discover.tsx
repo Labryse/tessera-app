@@ -3,12 +3,13 @@
 // every Steam tag). The data is the Steam store's; a card opens the game's price
 // page when IsThereAnyDeal knows it, its Steam page otherwise.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ChevronDown, Search, Sparkles, X } from 'lucide-react';
+import { Bell, BellRing, ChevronDown, EyeOff, Search, Sparkles, X } from 'lucide-react';
 import { useStore } from '../store';
 import { api, type FindCard, type FindCategory, type FindTag } from '../lib/backend';
 import { totalMinutes, type Game } from '../data/library';
 import { steamApp } from './News';
 import { Img } from './bits';
+import { follow, unfollow, useTracked } from './Track';
 import { t as tr, locale } from '../lib/i18n';
 
 // ---------------------------------------------------------------- the library, as the store sees it
@@ -43,6 +44,11 @@ export function tasteWeights(games: Game[]): [number, number][] {
   return out.sort((x, y) => y[1] - x[1]).slice(0, 80);
 }
 
+/** the taste with the games the user waved away weighing against their tags */
+export function tasteWithDismissed(games: Game[], dismissed: number[]): [number, number][] {
+  return [...tasteWeights(games), ...dismissed.slice(-60).map((a): [number, number] => [a, -1.5])];
+}
+
 // ---------------------------------------------------------------- the browser demo
 
 // SAMPLE: the browser demo cannot reach the Steam store
@@ -67,6 +73,19 @@ const sampleCards = (skip = 0, why: string | null = null): FindCard[] =>
   }));
 const SAMPLE_TAGS = ['Aksiyon RYO', 'Açık Dünya', 'Souls-like', 'Metroidvania', 'Aksiyon Roguelike', 'Roguelike Deste Oluşturma', 'Hayatta Kalma',
   'Korku', 'Şehir Kurma', 'Koloni Simülatörü', 'Otomasyon', 'Büyük Strateji', 'FPS', 'Dövüş', 'Yarış', 'Spor', 'Bulmaca', 'Platform', 'İç Isıtıcı', 'Görsel Roman'];
+
+/** the same data for the wide-screen mode */
+export const findData = {
+  forYou: async (demo: boolean, games: Game[], dismissed: number[]) => demo
+    ? sampleCards(4, tr('Aksiyon Roguelike'))
+    : (await api.findForYou(tasteWithDismissed(games, dismissed), [...ownedApps(games), ...dismissed])).items.filter((c) => !dismissed.includes(c.appid)),
+  categories: async (demo: boolean): Promise<FindCategory[]> => demo
+    ? SAMPLE_TAGS.slice(0, 12).map((name, i) => ({ id: i, name, art: sampleArt(SAMPLE[i % SAMPLE.length][0]) }))
+    : api.findCategories(),
+  browse: async (demo: boolean, tag: number, owned: number[]) => demo
+    ? sampleCards(tag % SAMPLE.length).filter((c) => !owned.includes(c.appid))
+    : (await api.findBrowse([tag], 'popular', owned)).items,
+};
 
 // ---------------------------------------------------------------- a card
 
@@ -95,8 +114,36 @@ function Price({ p }: { p: FindCard['price'] }) {
   );
 }
 
-export function FindCardView({ c, i, onOpen }: { c: FindCard; i: number; onOpen: (c: FindCard) => void }) {
-  return (
+/** "not interested" and "follow" on a suggestion; the gid is the price page's, found once */
+function useCardActions() {
+  const { prefs, setPref, notify, demo } = useStore();
+  const tracked = useTracked();
+  const [gids, setGids] = useState<Record<number, string | null>>({});
+  const dismiss = (c: FindCard) => {
+    if (!prefs.dismissed.includes(c.appid)) setPref('dismissed', [...prefs.dismissed, c.appid].slice(-400));
+    notify(tr('{0} bir daha önerilmeyecek', c.title));
+  };
+  const gidOf = async (c: FindCard) => {
+    if (c.appid in gids) return gids[c.appid];
+    const g = demo ? `demo-${c.appid}` : await api.shopGidForApp(c.appid).catch(() => null);
+    setGids((m) => ({ ...m, [c.appid]: g }));
+    return g;
+  };
+  const followed = (c: FindCard) => { const g = gids[c.appid]; return !!g && tracked.some((x) => x.gid === g); };
+  const toggleFollow = async (c: FindCard) => {
+    const g = await gidOf(c);
+    if (!g) { api.openUrl(`https://store.steampowered.com/app/${c.appid}`).catch(() => {}); return; }
+    try {
+      if (tracked.some((x) => x.gid === g)) { await unfollow(g); notify(tr('Takip bırakıldı')); }
+      else { await follow(g, c.title, c.art.header); notify(tr('Takip ediliyor · ucuzlayınca haber verilecek')); }
+    } catch (e) { notify(String(e)); }
+  };
+  return { dismiss, toggleFollow, followed, dismissed: prefs.dismissed };
+}
+type CardActions = ReturnType<typeof useCardActions>;
+
+export function FindCardView({ c, i, onOpen, acts }: { c: FindCard; i: number; onOpen: (c: FindCard) => void; acts?: CardActions }) {
+  const card = (
     <button className="fc" style={{ '--i': Math.min(i, 16) } as CSSProperties} onClick={() => onOpen(c)} title={c.title}>
       <span className="fc-art">
         <Img srcs={[c.art.header, c.art.wide, c.art.capsule]} className="fc-img" fallback={<span className="fc-none">{c.title}</span>} holder="fc-holder" />
@@ -111,6 +158,19 @@ export function FindCardView({ c, i, onOpen }: { c: FindCard; i: number; onOpen:
       </span>
     </button>
   );
+  if (!acts) return card;
+  const on = acts.followed(c);
+  return (
+    <div className="fc-cell">
+      {card}
+      <span className="fc-acts">
+        <button className="fc-act" onClick={() => acts.dismiss(c)} title={tr('İlgilenmiyorum')} aria-label={tr('İlgilenmiyorum')}><EyeOff size={14} strokeWidth={2} /></button>
+        <button className={`fc-act ${on ? 'is-on' : ''}`} onClick={() => acts.toggleFollow(c)} title={on ? tr('Takibi bırak') : tr('Takip et')} aria-label={on ? tr('Takibi bırak') : tr('Takip et')}>
+          {on ? <BellRing size={14} strokeWidth={2} /> : <Bell size={14} strokeWidth={2} />}
+        </button>
+      </span>
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------- under a game's page
@@ -119,11 +179,12 @@ export function FindCardView({ c, i, onOpen }: { c: FindCard; i: number; onOpen:
 export function SimilarGames({ g }: { g: Game }) {
   const { games, demo } = useStore();
   const open = useOpenCard();
+  const acts = useCardActions();
   const [data, setData] = useState<{ tags: string[]; items: FindCard[] } | null>(null);
   const [all, setAll] = useState(false);
   const appid = steamApp(g) ?? g.steamAppId ?? null;
   const names = useMemo(() => [...g.storeTags.slice(0, 12), ...g.genres], [g.storeTags, g.genres]);
-  const owned = useMemo(() => ownedApps(games), [games]);
+  const owned = useMemo(() => [...ownedApps(games), ...acts.dismissed], [games, acts.dismissed]);
   const box = useRef<HTMLElement>(null);
   const [near, setNear] = useState(false);
 
@@ -146,8 +207,9 @@ export function SimilarGames({ g }: { g: Game }) {
     return () => { live = false; };
   }, [near, g.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (data && !data.items.length) return <section ref={box} />;
-  const shown = data ? (all ? data.items : data.items.slice(0, 10)) : [];
+  const items = data ? data.items.filter((c) => !acts.dismissed.includes(c.appid)) : [];
+  if (data && !items.length) return <section ref={box} />;
+  const shown = all ? items : items.slice(0, 10);
   return (
     <section className="similar" ref={box} aria-label={tr('Benzer oyunlar')}>
       <div className="similar-head">
@@ -155,10 +217,10 @@ export function SimilarGames({ g }: { g: Game }) {
         {data && data.tags.length > 0 && <span className="similar-tags">{data.tags.map((t) => <span key={t} className="fc-tag">{t}</span>)}</span>}
       </div>
       <div className="fc-grid">
-        {data ? shown.map((c, i) => <FindCardView key={c.appid} c={c} i={i} onOpen={open} />) : Array.from({ length: 5 }, (_, i) => <span key={i} className="fc-skel" />)}
+        {data ? shown.map((c, i) => <FindCardView key={c.appid} c={c} i={i} onOpen={open} acts={acts} />) : Array.from({ length: 5 }, (_, i) => <span key={i} className="fc-skel" />)}
       </div>
-      {data && data.items.length > 10 && !all && (
-        <button className="btn btn-ghost similar-more" onClick={() => setAll(true)}><ChevronDown size={15} strokeWidth={1.8} /> {tr('{0} öneri daha', data.items.length - 10)}</button>
+      {items.length > 10 && !all && (
+        <button className="btn btn-ghost similar-more" onClick={() => setAll(true)}><ChevronDown size={15} strokeWidth={1.8} /> {tr('{0} öneri daha', items.length - 10)}</button>
       )}
     </section>
   );
@@ -179,9 +241,11 @@ let cache: { forYou?: { tags: FindTag[]; items: FindCard[] }; cats?: FindCategor
 
 /** the genre chooser with its results, picks from the user's taste, and the genre tiles */
 export function DiscoverHome() {
-  const { games, demo } = useStore();
+  const { games, demo, setPref } = useStore();
   const open = useOpenCard();
-  const owned = useMemo(() => ownedApps(games), [games]);
+  const acts = useCardActions();
+  const owned = useMemo(() => [...ownedApps(games), ...acts.dismissed], [games, acts.dismissed]);
+  const fresh = (l: FindCard[]) => l.filter((c) => !acts.dismissed.includes(c.appid));
   const [forYou, setForYou] = useState(cache.forYou ?? null);
   const [cats, setCats] = useState<FindCategory[] | null>(cache.cats ?? null);
   const [allTags, setAllTags] = useState<FindTag[] | null>(cache.tags ?? null);
@@ -208,7 +272,7 @@ export function DiscoverHome() {
       }
       const [c, f] = await Promise.all([
         api.findCategories().catch(() => [] as FindCategory[]),
-        api.findForYou(tasteWeights(games), owned).catch(() => ({ tags: [], items: [] })),
+        api.findForYou(tasteWithDismissed(games, acts.dismissed), owned).catch(() => ({ tags: [], items: [] })),
       ]);
       if (!live) return;
       cache = { ...cache, cats: c, forYou: f };
@@ -282,7 +346,7 @@ export function DiscoverHome() {
             </div>
             {results && results.length === 0 && <p className="muted shop-none">{tr('Bu türlerin hepsini taşıyan bir oyun bulunamadı.')}</p>}
             <div className="fc-grid">
-              {results ? results.map((c, i) => <FindCardView key={c.appid} c={c} i={i} onOpen={open} />) : Array.from({ length: 10 }, (_, i) => <span key={i} className="fc-skel" />)}
+              {results ? fresh(results).map((c, i) => <FindCardView key={c.appid} c={c} i={i} onOpen={open} acts={acts} />) : Array.from({ length: 10 }, (_, i) => <span key={i} className="fc-skel" />)}
             </div>
           </div>
         )}
@@ -290,7 +354,7 @@ export function DiscoverHome() {
 
       {!pick.length && (
         <>
-          {(forYou === null || forYou.items.length > 0) && (
+          {(forYou === null || fresh(forYou.items).length > 0) && (
             <section className="find-foryou" aria-label={tr('Sana göre')}>
               <div className="shop-section-head">
                 <h2 className="sc-title">{tr('Sana göre')}</h2>
@@ -302,12 +366,17 @@ export function DiscoverHome() {
                 )}
               </div>
               <div className="fc-grid">
-                {forYou ? (youAll ? forYou.items : forYou.items.slice(0, 10)).map((c, i) => <FindCardView key={c.appid} c={c} i={i} onOpen={open} />)
+                {forYou ? (youAll ? fresh(forYou.items) : fresh(forYou.items).slice(0, 10)).map((c, i) => <FindCardView key={c.appid} c={c} i={i} onOpen={open} acts={acts} />)
                   : Array.from({ length: 5 }, (_, i) => <span key={i} className="fc-skel" />)}
               </div>
-              {forYou && forYou.items.length > 10 && !youAll && (
-                <button className="btn btn-ghost similar-more" onClick={() => setYouAll(true)}><ChevronDown size={15} strokeWidth={1.8} /> {tr('{0} öneri daha', forYou.items.length - 10)}</button>
-              )}
+              <div className="find-foot">
+                {forYou && fresh(forYou.items).length > 10 && !youAll && (
+                  <button className="btn btn-ghost similar-more" onClick={() => setYouAll(true)}><ChevronDown size={15} strokeWidth={1.8} /> {tr('{0} öneri daha', fresh(forYou.items).length - 10)}</button>
+                )}
+                {acts.dismissed.length > 0 && (
+                  <button className="link-btn find-undismiss" onClick={() => { setPref('dismissed', []); cache.forYou = undefined; }}>{tr('Gizlenen {0} öneriyi geri getir', acts.dismissed.length)}</button>
+                )}
+              </div>
             </section>
           )}
 

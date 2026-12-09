@@ -24,7 +24,7 @@
   height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--raised);
   color: var(--text); outline: 0; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 12.5px;
 }
-.emu-args input:focus { border-color: var(--control); }
+.emu-args input:focus { border-color: color-mix(in srgb, var(--accent) 55%, var(--control)); }
 
 .folder-list { display: flex; flex-direction: column; gap: 8px; }
 .folder-row {

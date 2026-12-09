@@ -1,5 +1,9 @@
 mod db;
 mod discover;
+mod snapshots;
+mod playnite;
+mod freebies;
+mod disk;
 mod errors;
 mod extras;
 mod friends;
@@ -436,6 +440,36 @@ async fn fill_missing_in(st: &AppState) -> Res<usize> {
     Ok(filled)
 }
 
+/// games from other stores learn which Steam game they are (by exact name), so
+/// suggestions, art and news work for them too; a dozen per round, misses kept a month.
+/// Returns how many were looked at (0 = done) and how many were found
+#[tauri::command]
+async fn steam_twins(st: State<'_, AppState>) -> Res<(usize, usize)> {
+    let todo: Vec<(String, String)> = {
+        let c = st.db.lock().unwrap();
+        let mut q = c
+            .prepare(
+                "SELECT id, title FROM games WHERE platform != 'steam' AND id NOT LIKE 'rom:%'
+                 AND json_extract(COALESCE(meta_json, '{}'), '$.steamAppId') IS NULL AND json_extract(COALESCE(meta_json, '{}'), '$.romPath') IS NULL",
+            )
+            .map_err(e)?;
+        let rows: Vec<(String, String)> = q.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).map_err(e)?.flatten().collect();
+        rows.into_iter().filter(|(id, _)| db::cache_get(&c, &format!("twin:{id}"), 30 * 86400).is_none()).take(12).collect()
+    };
+    let (mut seen, mut found) = (0, 0);
+    for (id, title) in todo {
+        let Some(twin) = meta::steam_twin(&st.http, &title).await else { break }; // Steam busy: next round
+        seen += 1;
+        let c = st.db.lock().unwrap();
+        let _ = db::cache_put(&c, &format!("twin:{id}"), &json!(twin));
+        if let Some(a) = twin {
+            c.execute("UPDATE games SET meta_json = json_set(COALESCE(meta_json, '{}'), '$.steamAppId', ?1) WHERE id = ?2", rusqlite::params![a, id]).map_err(e)?;
+            found += 1;
+        }
+    }
+    Ok((seen, found))
+}
+
 /// what the library's filters need and the first import did not bring: store
 /// tags, features and user score (fast, 60 games a request), then Metacritic and
 /// genres (one game a request, paced). Returns how many games changed; 0 = done.
@@ -792,7 +826,7 @@ fn shell_prefs(st: State<AppState>) -> Value {
 fn shell_set(st: State<AppState>, key: String, on: bool) -> Res<()> {
     match key.as_str() {
         "autostart" => shell::set_autostart(on),
-        "closeToTray" | "notifyWishlist" | "notifySessions" | "notifyTracked" => db::set_setting(&st.db.lock().unwrap(), &key, &json!(on)).map_err(e),
+        "closeToTray" | "notifyWishlist" | "notifySessions" | "notifyTracked" | "notifyFree" => db::set_setting(&st.db.lock().unwrap(), &key, &json!(on)).map_err(e),
         _ => Err(crate::l("Bilinmeyen ayar.", "Unknown setting.").into()),
     }
 }
@@ -801,6 +835,95 @@ fn shell_set(st: State<AppState>, key: String, on: bool) -> Res<()> {
 #[tauri::command]
 async fn update_check(app: AppHandle) -> Res<Value> {
     update::check(&app).await
+}
+
+// ---------------------------------------------------------------- daily copies
+
+/// a copy of the database once a day, checked now and then while Tessera runs
+fn snapshots_daily(app: AppHandle) {
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(40));
+        loop {
+            let st = app.state::<AppState>();
+            if let Ok(conn) = st.db.lock() {
+                if let Err(err) = snapshots::take_if_due(&conn, &st.dir, db::now()) {
+                    log::warn!("daily copy: {err}");
+                }
+            }
+            std::thread::sleep(Duration::from_secs(3 * 3600));
+        }
+    });
+}
+
+#[tauri::command]
+async fn snapshot_list(st: State<'_, AppState>) -> Res<Vec<snapshots::Snapshot>> {
+    Ok(snapshots::list(&st.dir))
+}
+
+#[tauri::command]
+async fn snapshot_take(st: State<'_, AppState>) -> Res<String> {
+    let conn = st.db.lock().map_err(e)?;
+    snapshots::take(&conn, &st.dir, db::now())
+}
+
+/// the copy goes in place at the next start, so Tessera starts again
+#[tauri::command]
+async fn snapshot_restore(app: AppHandle, st: State<'_, AppState>, file: String) -> Res<()> {
+    snapshots::ask_restore(&st.dir, &file)?;
+    app.restart();
+}
+
+/// a Playnite library: the usual place, or the folder the user picked (portable copies)
+#[tauri::command]
+async fn playnite_read(path: Option<String>) -> Res<playnite::PnLibrary> {
+    let dir = playnite::library_dir(path.as_deref())
+        .ok_or(crate::l("Playnite kütüphanesi bulunamadı. Playnite'ın klasörünü seçebilirsin.", "No Playnite library found. You can pick Playnite's folder."))?;
+    let games = playnite::games(&dir)?;
+    Ok(playnite::PnLibrary { folder: dir.to_string_lossy().into_owned(), games })
+}
+
+#[tauri::command]
+async fn playnite_add(st: State<'_, AppState>, games: Vec<playnite::NewGame>) -> Res<usize> {
+    let n = playnite::add(&st.db.lock().unwrap(), &games).map_err(e)?;
+    st.tracker.touch();
+    Ok(n)
+}
+
+#[tauri::command]
+async fn playnite_times(st: State<'_, AppState>, items: Vec<(String, i64, Option<i64>)>) -> Res<usize> {
+    let n = playnite::times(&st.db.lock().unwrap(), &items).map_err(e)?;
+    st.tracker.touch();
+    Ok(n)
+}
+
+/// games free to keep on Epic and Steam; asked again when the saved list is old
+#[tauri::command]
+async fn free_games(st: State<'_, AppState>, force: bool) -> Res<Value> {
+    let saved = freebies::saved(&st);
+    if !force && db::now() - saved["checkedAt"].as_i64().unwrap_or(0) < freebies::EVERY {
+        return Ok(saved);
+    }
+    Ok(freebies::refresh(&st).await.map(|(v, _)| v).unwrap_or(saved))
+}
+
+#[tauri::command]
+async fn disk_drives() -> Vec<disk::Drive> {
+    disk::drives()
+}
+
+/// a game's own folder, from what the library knows (never a path from the page)
+#[tauri::command]
+fn open_game_folder(st: State<AppState>, id: String) -> Res<()> {
+    let dir: Option<String> = st.db.lock().unwrap().query_row("SELECT install_dir FROM games WHERE id = ?1", [&id], |r| r.get(0)).map_err(e)?;
+    let dir = dir.filter(|d| std::path::Path::new(d).is_dir()).ok_or(crate::l("Klasör bulunamadı.", "Folder not found."))?;
+    open::that_detached(dir).map_err(e)
+}
+
+/// the store's own uninstall for a game, or Windows' list of apps
+#[tauri::command]
+fn uninstall_game(st: State<AppState>, id: String) -> Res<()> {
+    let (platform, ext, _, _) = db::game_launch(&st.db.lock().unwrap(), &id).map_err(e)?.ok_or(crate::l("Oyun bulunamadı.", "Game not found."))?;
+    open::that_detached(disk::uninstall_link(&platform, &ext)).map_err(e)
 }
 
 /// download, verify, install, restart
@@ -1376,7 +1499,9 @@ pub fn run() {
             std::fs::create_dir_all(&dir)?;
             errors::install(dir.clone());
             // a damaged database is backed up and rebuilt before anything opens it
-            let repaired = repair::if_needed(&dir.join("tessera.db"));
+            // a copy picked in settings goes in place first; then a damaged one is rebuilt
+            let restored = snapshots::restore_if_asked(&dir, &dir.join("tessera.db"));
+            let repaired = repair::if_needed(&dir.join("tessera.db")).or(restored);
             let conn = db::open(&dir.join("tessera.db"))?;
             if let Some(note) = &repaired {
                 let _ = db::set_setting(&conn, "startupNote", &json!(note));
@@ -1392,6 +1517,7 @@ pub fn run() {
                 .timeout(Duration::from_secs(30))
                 .build()?;
             app.manage(AppState { db: Mutex::new(conn), http, tracker: tracker::Tracker::new(track_all), dir: dir.clone() });
+            snapshots_daily(app.handle().clone());
             tracker::start(app.handle().clone());
             presence::start(app.handle().clone());
             live::listen(live_token(&app.state::<AppState>()));
@@ -1476,6 +1602,17 @@ pub fn run() {
             discover_for_you,
             discover_browse,
             discover_categories,
+            snapshot_list,
+            snapshot_take,
+            snapshot_restore,
+            playnite_read,
+            playnite_add,
+            playnite_times,
+            steam_twins,
+            free_games,
+            disk_drives,
+            open_game_folder,
+            uninstall_game,
             discover_tags,
             shop_gid_for_app,
             track_list,

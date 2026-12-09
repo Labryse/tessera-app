@@ -181,7 +181,22 @@ html.studio-on.studio-peek .app { margin: 0; }
 
 /* the touches tab shows the real buttons */
 .sd-demo { display: flex; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface); font-family: var(--font); }
-.sd-demo .btn { pointer-events: none; }
+.sd-demo .btn, .sd-demo .chip { pointer-events: none; }
+.sd-demo.is-wide { display: block; }
+.sd-demo .switch { cursor: default; }
+.sd-looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.sd-look {
+  display: flex; flex-direction: column; gap: 6px; padding: 6px 6px 8px; border-radius: 10px;
+  background: var(--sd-raised); color: var(--sd-text); font-size: 11.5px; text-align: left; transition: background 0.15s;
+}
+.sd-look:hover { background: var(--sd-hover); }
+.sd-look i { display: block; height: 34px; border-radius: 6px; background: #111; }
+.sd-look.is-crt i { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.45) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 40%, #1f7a43, #04130a 75%); }
+.sd-look.is-bubbles i { background: radial-gradient(circle at 25% 70%, transparent 0 5px, #7fd0ff 6px, transparent 7px), radial-gradient(circle at 70% 35%, transparent 0 7px, #7fd0ff 8px, transparent 9px), radial-gradient(circle at 55% 80%, transparent 0 3px, #7fd0ff 4px, transparent 5px), linear-gradient(#0d2a44, #0a1a2b); }
+.sd-look.is-snow i { background: radial-gradient(circle at 20% 30%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 60% 60%, #fff 0 2px, transparent 2.5px), radial-gradient(circle at 80% 20%, #fff 0 1px, transparent 1.5px), radial-gradient(circle at 40% 80%, #fff 0 1.5px, transparent 2px), linear-gradient(#26324a, #141b29); }
+.sd-look.is-embers i { background: radial-gradient(circle at 30% 60%, #ffb15c 0 1.5px, transparent 2.5px), radial-gradient(circle at 65% 40%, #ff7a2a 0 2px, transparent 3px), radial-gradient(circle at 80% 75%, #ffd27a 0 1px, transparent 2px), radial-gradient(ellipse at 50% 120%, #5a1d0a, #120806 70%); }
+.sd-look.is-film i { background: radial-gradient(ellipse at 50% 50%, #8a7458, #2b2118 85%); }
+.sd-look.is-stars i { background: radial-gradient(circle at 20% 35%, #fff 0 1px, rgba(255, 255, 255, 0.3) 2px, transparent 4px), radial-gradient(circle at 70% 25%, #cfe0ff 0 1.2px, rgba(207, 224, 255, 0.3) 2px, transparent 5px), radial-gradient(circle at 50% 75%, #fff 0 1px, transparent 3px), linear-gradient(#141633, #07081a); }
 
 /* ---------------------------------------------------------------- parts */
 .sd-pick {

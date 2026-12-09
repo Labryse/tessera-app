@@ -338,7 +338,8 @@ pub async fn for_you(st: &AppState, played: Vec<(u32, f64)>, owned: Vec<u32>) ->
             *profile.entry(t).or_default() += w / (1.0 + i as f64 * 0.35);
         }
     }
-    let mut top: Vec<(u32, f64)> = profile.into_iter().collect();
+    // games the user waved away weigh negative: their tags count for less
+    let mut top: Vec<(u32, f64)> = profile.into_iter().filter(|(_, w)| *w > 0.0).collect();
     top.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
     top.truncate(8);
     if top.is_empty() {

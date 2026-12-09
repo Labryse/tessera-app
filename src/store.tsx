@@ -26,6 +26,7 @@ export type Route =
   | { name: 'game'; id: string; from?: Route }
   | { name: 'system'; id: PlatformId }
   | { name: 'stats' }
+  | { name: 'disk' }
   | { name: 'emulators' }
   | { name: 'year'; year: number }
   | { name: 'news' }
@@ -52,9 +53,11 @@ export interface Prefs {
   welcomed: boolean;
   /** an error the window did not handle offers a bug report */
   offerReports: boolean;
+  /** Steam apps the user said "not interested" to: never suggested again, their tags weigh less */
+  dismissed: number[];
 }
 export const DEFAULT_PREFS: Prefs = {
-  startupAnim: true, startupSound: true, volume: 0.6, motion: 'full', coverSize: 'm', dimRemote: true, defaultView: 'grid', mergeCopies: true, padOpensBig: true, welcomed: false, offerReports: true,
+  startupAnim: true, startupSound: true, volume: 0.6, motion: 'full', coverSize: 'm', dimRemote: true, defaultView: 'grid', mergeCopies: true, padOpensBig: true, welcomed: false, offerReports: true, dismissed: [],
 };
 const readPrefs = (): Prefs => {
   try {
@@ -66,24 +69,21 @@ const readPrefs = (): Prefs => {
 
 export interface GameMenu { x: number; y: number; id: string }
 
-export type ThemeId = 'graphite' | 'linen' | 'sorbet' | 'synth' | 'bauhaus' | 'abyss' | 'ember' | 'phosphor' | 'aero' | 'press' | 'pixel' | 'blueprint' | 'notebook' | 'classic' | 'deco';
-/** themes on a light ground */
-export const isLightTheme = (t: ThemeId) => t === 'linen' || t === 'sorbet' || t === 'bauhaus' || t === 'aero' || t === 'press' || t === 'notebook' || t === 'classic';
+export type ThemeId = 'graphite' | 'linen' | 'abyss' | 'sorbet' | 'ember' | 'aero' | 'pixel' | 'classic' | 'phosphor' | 'blueprint' | 'notebook' | 'deco';
+
+export const isLightTheme = (t: ThemeId) => t === 'linen' || t === 'sorbet' || t === 'aero' || t === 'notebook' || t === 'classic';
 export const THEMES: { id: ThemeId; name: string; note: string; swatch: [string, string, string]; special?: true }[] = [
   { id: 'graphite', name: tr('Graphite'), note: tr('Koyu, nötr'), swatch: ['#141414', '#2a2a2a', '#a9bdd1'] },
   { id: 'linen', name: tr('Linen'), note: tr('Açık, kâğıt'), swatch: ['#efeeeb', '#e2e0dc', '#3a6585'] },
-  { id: 'sorbet', name: tr('Sorbet'), note: tr('Pastel, yumuşak'), swatch: ['#f6f0fb', '#ffd9e6', '#8455c4'] },
-  { id: 'synth', name: tr('Synth'), note: tr('Neon, gece'), swatch: ['#0b0817', '#261c47', '#ff4fd8'] },
-  { id: 'bauhaus', name: tr('Bauhaus'), note: tr('Geometrik, kâğıt'), swatch: ['#efe8da', '#161514', '#d63a2b'] },
   { id: 'abyss', name: tr('Abyss'), note: tr('Derin deniz'), swatch: ['#031018', '#0c2a36', '#4fe0c6'] },
+  { id: 'sorbet', name: tr('Sorbet'), note: tr('Pastel, yumuşak'), swatch: ['#f6f0fb', '#ffd9e6', '#8455c4'] },
   { id: 'ember', name: tr('Ember'), note: tr('Sıcak, kor'), swatch: ['#130e0b', '#251c16', '#ff9c52'] },
-  { id: 'phosphor', name: tr('Phosphor'), note: tr('Yeşil ekran, terminal'), swatch: ['#050806', '#0d1a10', '#39ff7a'] },
-  { id: 'aero', name: tr('Aero'), note: tr('Cam, gökyüzü'), swatch: ['#5bb4ee', '#ffffff', '#0a84d6'] },
-  { id: 'press', name: tr('Press'), note: tr('Gazete, mürekkep'), swatch: ['#faf8f2', '#121110', '#c8102e'] },
+  { id: 'aero', name: tr('Aero'), note: tr('Y2K cam, su ve gökyüzü'), swatch: ['#3fa9f5', '#ffffff', '#7ed957'], special: true },
   { id: 'pixel', name: tr('Pixel'), note: tr('8-bit konsol'), swatch: ['#1a1c2c', '#38b764', '#ffcd75'], special: true },
+  { id: 'classic', name: tr('Klasik'), note: tr('90lar masaüstü'), swatch: ['#008080', '#c0c0c0', '#000080'], special: true },
+  { id: 'phosphor', name: tr('Phosphor'), note: tr('Yeşil fosfor terminal'), swatch: ['#050806', '#0d1a10', '#39ff7a'], special: true },
   { id: 'blueprint', name: tr('Blueprint'), note: tr('Teknik çizim'), swatch: ['#0b3563', '#f2f7ff', '#ffe07a'], special: true },
   { id: 'notebook', name: tr('Defter'), note: tr('Elle yazılmış, çizgili kâğıt'), swatch: ['#fdfbf3', '#2f5fd0', '#ffe86b'], special: true },
-  { id: 'classic', name: tr('Klasik'), note: tr('90lar masaüstü'), swatch: ['#008080', '#c0c0c0', '#000080'], special: true },
   { id: 'deco', name: tr('Deco'), note: tr('Siyah lake, altın'), swatch: ['#0a0a0c', '#1a191c', '#d4af37'], special: true },
 ];
 
@@ -177,6 +177,7 @@ function routeFromHash(): Route[] {
   if (kind === 'game' && id) return [{ name: 'game', id }];
   if (kind === 'system') return [{ name: 'system', id: 'gba' }];
   if (kind === 'stats') return [{ name: 'stats' }];
+  if (kind === 'disk') return [{ name: 'disk' }];
   if (kind === 'emulators') return [{ name: 'emulators' }];
   if (kind === 'news') return [{ name: 'news' }];
   if (kind === 'wishlist') return [{ name: 'wishlist' }];
@@ -260,7 +261,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const back = useCallback(() => setHistory((h) => (h.length > 1 ? h.slice(0, -1) : h)), []);
 
-  const setTheme = useCallback((t: ThemeId) => {
+  const setTheme = useCallback((asked: ThemeId) => {
+    // a theme that no longer exists (an old custom theme's base) falls back to Graphite
+    const t: ThemeId = THEMES.some((x) => x.id === asked) ? asked : 'graphite';
     // one snapshot crossfade instead of animating every element's colours
     const apply = () => {
       document.documentElement.dataset.theme = t;
@@ -310,6 +313,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           await refresh();
           notify(tr('{0} oyunun bilgileri bulundu', n));
         }
+        // games from other stores find their Steam twin, for suggestions; quiet
+        let twins = 0;
+        for (let round = 0; round < 40; round++) {
+          const [seen, found] = await api.steamTwins().catch((): [number, number] => [0, 0]);
+          twins += found;
+          if (seen === 0) break;
+        }
+        if (twins > 0) await refresh();
         // tags, features and scores for the filters; quiet, it only adds detail
         for (let round = 0, since = 0; round < 40; round++) {
           const n = await api.enrichLibrary().catch(() => 0);

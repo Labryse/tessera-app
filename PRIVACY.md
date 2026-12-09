@@ -9,7 +9,8 @@ These requests carry no account details. The services see your IP address, as wi
 | Service | What for | What is sent |
 | --- | --- | --- |
 | GitHub (`github.com`) | Checking for a new Tessera version at start-up | Nothing beyond the request itself |
-| Steam Store (`store.steampowered.com`, Steam image servers) | Details, images and news for the games in your library | Steam app IDs or game names |
+| Steam Store (`store.steampowered.com`, Steam image servers) | Details, images and news for the games in your library, finding the Steam page of a game from another store, and games that are free to keep for a while | Steam app IDs or game names |
+| Epic Games Store (`store-site-backend-static.ak.epicgames.com`) | This week's free Epic games, every six hours while Tessera runs | Nothing beyond the request itself |
 | Wikipedia and Wikidata | Details for games that are not on Steam | Game names |
 | IsThereAnyDeal (`api.isthereanydeal.com`) | Store prices on a game's page and for your wishlist | Game identifiers and the region |
 | libretro database on GitHub (`raw.githubusercontent.com`) | Recognising ROM files, only after you add a ROM folder | Nothing beyond the request itself |

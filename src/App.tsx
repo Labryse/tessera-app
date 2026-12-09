@@ -5,6 +5,7 @@ import { LibraryView } from './components/Library';
 import { GameDetail } from './components/GameDetail';
 import { EmulatorsView, SystemView } from './components/SystemView';
 import { StatsView } from './components/Stats';
+import { DiskView } from './components/DiskView';
 import { YearView } from './components/YearView';
 import { NewsView } from './components/News';
 import { WishlistView } from './components/Wishlist';
@@ -90,6 +91,7 @@ function Shell() {
             {route.name === 'system' && <SystemView id={route.id} />}
             {route.name === 'emulators' && <EmulatorsView />}
             {route.name === 'stats' && <StatsView />}
+            {route.name === 'disk' && <DiskView />}
             {route.name === 'year' && <YearView year={route.year} />}
             {route.name === 'news' && <NewsView />}
             {route.name === 'wishlist' && <WishlistView />}

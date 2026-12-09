@@ -51,6 +51,16 @@ export interface GamePrices extends Partial<PriceData> { found: boolean; hasKey:
 export interface ShopArt { banner: string | null; small: string | null; boxart: string | null }
 /** a game found by the price search; type is game, dlc, package… */
 /** a game from the Steam store for the discovery pages and the similar-games shelf */
+/** a daily copy of the database */
+/** a game in a Playnite library; minutes and times as Playnite kept them (seconds) */
+export interface PnGame {
+  id: string; name: string; store: string | null; gameId: string; minutes: number; lastPlayed: number | null; added: number | null;
+  favorite: boolean; hidden: boolean; score: number | null; notes: string | null; categories: string[]; tags: string[];
+  status: string | null; installed: boolean; installDir: string | null; exe: string | null; platforms: string[];
+}
+export interface PnNew extends Omit<PnGame, 'favorite' | 'hidden' | 'score' | 'notes' | 'categories' | 'tags' | 'status' | 'platforms'> { user: Partial<UserData> }
+export interface Snapshot { file: string; at: number; bytes: number; games: number | null }
+
 export interface FindCard {
   appid: number; title: string;
   art: { header: string; capsule: string; hero: string | null; wide: string };
@@ -78,7 +88,11 @@ export interface Friend {
   gamertag?: string | null; gamerscore?: number | null; titleId?: string | null;
 }
 /** life in the background */
-export interface ShellPrefs { closeToTray: boolean; notifyWishlist: boolean; notifySessions: boolean; notifyTracked: boolean; autostart: boolean }
+export interface ShellPrefs { closeToTray: boolean; notifyWishlist: boolean; notifySessions: boolean; notifyTracked: boolean; notifyFree: boolean; autostart: boolean }
+/** a drive with games on it; bytes */
+export interface Drive { letter: string; name: string; total: number; free: number }
+/** a game given away for keeps; times in seconds */
+export interface FreeGame { key: string; title: string; store: 'epic' | 'steam'; url: string; image: string | null; starts: number | null; ends: number | null; soon: boolean }
 /** a game followed from "Fiyat ara" */
 export interface Tracked {
   gid: string; title: string; art: string | null; added: number;
@@ -178,6 +192,11 @@ export const api = {
   linkStore: (platform: string) => invoke<SyncReport>('link_store', { platform }),
   refreshStores: () => invoke<number>('refresh_stores'),
   fillMissing: () => invoke<number>('fill_missing'),
+  diskDrives: () => invoke<Drive[]>('disk_drives'),
+  openGameFolder: (id: string) => invoke<void>('open_game_folder', { id }),
+  uninstallGame: (id: string) => invoke<void>('uninstall_game', { id }),
+  freeGames: (force = false) => invoke<{ items: FreeGame[]; checkedAt: number }>('free_games', { force }),
+  steamTwins: () => invoke<[number, number]>('steam_twins'),
   measureSize: (id: string) => invoke<number | null>('measure_size', { id }),
   /** one round of filling tags, features and scores; 0 when nothing is left */
   enrichLibrary: () => invoke<number>('enrich_library'),
@@ -213,6 +232,12 @@ export const api = {
   driveDisconnect: () => invoke<void>('drive_disconnect'),
   syncSavesNow: () => invoke<SyncReport2>('sync_saves_now'),
   exportLibrary: (path: string, extra: unknown) => invoke<number>('export_library', { path, extra }),
+  snapshotList: () => invoke<Snapshot[]>('snapshot_list'),
+  snapshotTake: () => invoke<string>('snapshot_take'),
+  snapshotRestore: (file: string) => invoke<void>('snapshot_restore', { file }),
+  playniteRead: (path?: string) => invoke<{ folder: string; games: PnGame[] }>('playnite_read', { path: path ?? null }),
+  playniteAdd: (games: PnNew[]) => invoke<number>('playnite_add', { games }),
+  playniteTimes: (items: [string, number, number | null][]) => invoke<number>('playnite_times', { items }),
   importLibrary: (path: string) => invoke<{ matched: number; missing: number; sessions: number; extra: { collections?: unknown; prefs?: unknown } | null }>('import_library', { path }),
   raStatus: () => invoke<string | null>('ra_status'),
   raConnect: (user: string, key: string) => invoke<string>('ra_connect', { user, key }),

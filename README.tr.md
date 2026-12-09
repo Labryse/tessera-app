@@ -10,13 +10,13 @@ Steam, Epic, GOG, Xbox, Battle.net, EA ve Ubisoft oyunlarını ve retro ROM'lar�
 
 ## Kütüphane
 
-Bütün mağazalardaki oyunların tek listede görünür. Aynı oyun iki mağazada varsa tek kart olur ve süreler toplanır. Türe, etikete, süreye, puana ya da Steam Deck desteğine göre filtreleyebilir, filtrelerden otomatik dolan kategoriler kurabilir ya da Steam’de oluşturduğun koleksiyonları olduğu gibi alabilirsin. "Ne oynasam?" kararsız kaldığında bütün kütüphaneden ya da bulunduğun kategoriden bir oyun seçer; önce bir ya da birden çok tür ve kategori seçerek daraltabilirsin.
+Bütün mağazalardaki oyunların tek listede görünür. Aynı oyun iki mağazada varsa tek kart olur ve süreler toplanır. Türe, etikete, süreye, puana ya da Steam Deck desteğine göre filtreleyebilir, filtrelerden otomatik dolan kategoriler kurabilir ya da Steam’de oluşturduğun koleksiyonları olduğu gibi alabilirsin. Playnite’tan mı geliyorsun? Tessera onun kütüphanesini okur; oyun sürelerini, kategorileri, favorileri, puanları, notları ve durumları getirir. Disk alanı sayfası her yüklü oyunun ne kadar yer kapladığını gösterir, aylardır açmadıklarını da işaretler. "Ne oynasam?" kararsız kaldığında bütün kütüphaneden ya da bulunduğun kategoriden bir oyun seçer; önce bir ya da birden çok tür ve kategori seçerek daraltabilirsin.
 
 ## Oyun sayfası
 
 ![Oyun sayfası](docs/screenshots/tr/game.webp)
 
-Oyunun bilgileri, ekran görüntüleri, başarımları, oturumların ve notların tek sayfada durur. Sayfanın altında, türlerine göre seçilmiş ve ne kadar sevildiğine göre sıralanmış yirmi kadar benzer oyun durur. Mağaza fiyatları yan yana görünür. Oyun ara; oynadığın ve yüksek puan verdiğin oyunlardan çıkan önerilerle, bu haftanın en çok satanlarıyla, popüler kategorilerle ve bütün Steam etiketleriyle açılır. Birden çok tür seçip çok satana, en beğenilene, yükselene ya da yeniye göre sıralayabilirsin. İstek listendeki oyun indirime girince Windows bildirimi gelir.
+Oyunun bilgileri, ekran görüntüleri, başarımları, oturumların ve notların tek sayfada durur. Sayfanın altında, türlerine göre seçilmiş ve ne kadar sevildiğine göre sıralanmış yirmi kadar benzer oyun durur. Mağaza fiyatları yan yana görünür. Oyun ara; oynadığın ve yüksek puan verdiğin oyunlardan çıkan önerilerle, bu haftanın en çok satanlarıyla, popüler kategorilerle ve bütün Steam etiketleriyle açılır. Birden çok tür seçip çok satana, en beğenilene, yükselene ya da yeniye göre sıralayabilirsin. İstek listendeki oyun indirime girince Windows bildirimi gelir. İstemediğin öneriyi tek tıkla gizleyebilirsin. Epic ve Steam’in şu an bedava verdiği oyunlar mağazanın en üstünde durur; istersen yenisi başlayınca bildirim de gelir.
 
 ## İstatistikler
 
@@ -40,13 +40,14 @@ Televizyon ve kumanda için tam ekran mod. F11 ile ya da kumandadaki Start veya 
 
 ![Tema stüdyosu](docs/screenshots/tr/theme-studio.webp)
 
-Beş özel tema renkten öteye geçip bütün uygulamayı değiştirir: 8-bit konsol gibi Pixel, teknik çizim gibi Blueprint, çizgili kâğıda el yazısı Defter, 90lar masaüstü Klasik ve siyah lake ile altın Deco. Hazır temaların yanında kendi temanı yapabilirsin: renkler, yazı tipleri, köşeler, arka plan resmi, menünün yeri, oyun listesi sütunu, hangi parçaların görüneceği, hatta menüdeki yazılar. Değişiklikler uygulamanın üstünde anında görünür. Temalar kod olarak kopyalanıp paylaşılabilir.
+Beş sade tema geri planda durur: Graphite, Linen, Abyss, Sorbet ve Ember. Yedi özel tema renkten öteye geçip arama kutusundan düğmelere, anahtarlardan sayfaların açılışına kadar bütün uygulamayı değiştirir: parlak gökyüzünde baloncuklarla Y2K camı Aero, 8-bit konsol gibi Pixel, 90lar masaüstü Klasik, yeşil fosforlu CRT terminali Phosphor, teknik çizim gibi Blueprint, çizgili kâğıda el yazısı Defter ve siyah lake ile altın Deco. Hazır temaların yanında kendi temanı yapabilirsin: renkler, yazı tipleri, köşeler, arka plan resmi, ekranın üstündeki efektler (tarama çizgileri, geçen ışık bandı, baloncuklar, kar, film greni), sayfaların açılışı, düğmelerin, anahtarların ve çubukların biçimi, çizgi kalınlıkları, menünün yeri, oyun listesi sütunu, hangi parçaların görüneceği, hatta menüdeki yazılar. Değişiklikler uygulamanın üstünde anında görünür. Temalar kod olarak kopyalanıp paylaşılabilir.
 
 ## Gizlilik
 
 - Hiçbir hesap kendiliğinden bağlanmaz; neyi bağlayacağını sen seçersin.
 - Girişler platformun kendi sayfasında yapılır, Tessera şifre görmez. Anahtarlar Windows Kimlik Bilgisi Yöneticisi'nde saklanır.
 - Verilerin bilgisayarında kalır, Tessera'nın sunucusu yoktur.
+- Tessera her gün veritabanının bir kopyasını alır ve son yedi günü saklar; ayarlardan istediğine geri dönebilirsin.
 - Hata raporları sen göndermedikçe hiçbir yere gitmez.
 
 Tessera'nın hangi sunuculara neden bağlandığı [PRIVACY.md](PRIVACY.md) dosyasında tek tek yazıyor.

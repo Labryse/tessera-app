@@ -20,12 +20,12 @@ html[data-theme='pixel'] {
 }
 [data-theme='pixel'] h1, [data-theme='pixel'] .brand-name, [data-theme='pixel'] .section-title, [data-theme='pixel'] .sc-title,
 [data-theme='pixel'] .panel-title, [data-theme='pixel'] .p2-heading, [data-theme='pixel'] .big-title, [data-theme='pixel'] .modal-title {
-  font-family: var(--pixel-font); font-weight: 400; letter-spacing: 0; text-transform: uppercase;
+  font-family: var(--pixel-font); font-weight: 400; letter-spacing: 0;
 }
 [data-theme='pixel'] h1 { font-size: 22px; line-height: 34px; color: var(--accent); text-shadow: 3px 3px 0 #b13e53; }
 [data-theme='pixel'] .section-title, [data-theme='pixel'] .sc-title, [data-theme='pixel'] .panel-title { font-size: 12px; line-height: 20px; }
 [data-theme='pixel'] .brand-name { font-size: 12px; }
-[data-theme='pixel'] .nav-heading, [data-theme='pixel'] .sub-label { font-family: var(--pixel-font); font-size: 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+[data-theme='pixel'] .nav-heading, [data-theme='pixel'] .sub-label { font-family: var(--pixel-font); font-size: 8px; letter-spacing: 0.04em; }
 [data-theme='pixel'] .nav-item { position: relative; }
 [data-theme='pixel'] .nav-item.is-active { background: var(--accent); color: var(--accent-ink); box-shadow: 0 -3px 0 #000, 0 3px 0 #000, -3px 0 0 #000, 3px 0 0 #000; }
 [data-theme='pixel'] .nav-item.is-active .nav-count { color: var(--accent-ink); }
@@ -296,3 +296,5 @@ html.reduce-motion[data-theme='pixel'] .nav-item.is-active::before { animation: 
 .theme-mini-notebook + .theme-card-foot .theme-card-name { font-family: 'Caveat', cursive; font-size: 21px; font-weight: 700; line-height: 18px; }
 .theme-mini-classic + .theme-card-foot .theme-card-name { font-family: Tahoma, sans-serif; font-weight: 700; }
 .theme-mini-deco + .theme-card-foot .theme-card-name { font-family: 'Poiret One', serif; text-transform: uppercase; letter-spacing: 0.18em; }
+.theme-mini-aero + .theme-card-foot .theme-card-name { font-family: 'Segoe UI', sans-serif; font-style: italic; font-weight: 700; color: #1a86d8; }
+.theme-mini-phosphor + .theme-card-foot .theme-card-name { font-family: 'VT323', monospace; font-size: 21px; line-height: 18px; text-transform: uppercase; }

@@ -1,0 +1,174 @@
+/* ================================================================ Phosphor: a green CRT terminal
+   Everything is type on a curved glass screen: scan lines, a slow rolling band,
+   glowing letters, [ BUTTONS ], a prompt with a blinking block cursor, and pages
+   drawn line by line. */
+
+html[data-theme='phosphor'] {
+  color-scheme: dark;
+  --font: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+  --vt: 'VT323', 'Cascadia Mono', 'Consolas', monospace;
+  --radius-sheet: 18px; --radius-card: 2px; --radius-cover: 2px; --radius-control: 0px; --radius-chip: 0px;
+  --ground: #030604;
+  --surface: #051009;
+  --raised: #0b1d10;
+  --active: #113019;
+  --border: #1d4a2a;
+  --rule: #10261a;
+  --control: #2b6b42;
+  --text: #b8ffc9;
+  --muted: #74d891;
+  --faint: #52ad6e;
+  --accent: #39ff7a;
+  --accent-ink: #011006;
+  --accent-wash: #0c2a16;
+  --primary: #39ff7a;
+  --primary-ink: #011006;
+  --positive: #39ff7a;
+  --negative: #ffb340;
+  --cover-shade: rgba(0, 20, 6, 0.45);
+  --scrim: 2, 8, 4;
+  --dark: 1;
+  --glow: 0 0 5px rgba(57, 255, 122, 0.45), 0 0 14px rgba(57, 255, 122, 0.18);
+}
+[data-theme='phosphor'] body {
+  background: radial-gradient(120% 95% at 50% 45%, #0a1a0e 0%, #030604 72%, #010201 100%);
+  background-attachment: fixed;
+  text-shadow: 0 0 5px rgba(57, 255, 122, 0.28);
+}
+[data-theme='phosphor'] ::selection { background: #39ff7a; color: #011006; text-shadow: none; }
+/* scan lines over everything, breathing very slightly */
+[data-theme='phosphor'] body::after {
+  content: ''; position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px);
+  animation: phFlicker 5s steps(1) infinite;
+}
+@keyframes phFlicker { 0%, 100% { opacity: 1; } 41% { opacity: 0.86; } 42% { opacity: 1; } 77% { opacity: 0.93; } 78% { opacity: 1; } }
+/* a faint bright band rolling down the tube */
+[data-theme='phosphor'] body::before {
+  content: ''; position: fixed; left: 0; right: 0; top: 0; height: 18vh; z-index: 9998; pointer-events: none;
+  background: linear-gradient(180deg, rgba(57, 255, 122, 0) 0%, rgba(57, 255, 122, 0.045) 50%, rgba(57, 255, 122, 0) 100%);
+  animation: phRoll 9s linear infinite;
+  will-change: transform;
+}
+@keyframes phRoll { from { transform: translateY(-20vh); } to { transform: translateY(120vh); } }
+
+/* ---------------------------------------------------------------- the tube */
+[data-theme='phosphor'] .sheet {
+  border: 1px solid #1f5a33; background: #041008;
+  box-shadow: inset 0 0 140px rgba(0, 0, 0, 0.9), inset 0 0 36px rgba(57, 255, 122, 0.07), 0 0 0 1px rgba(57, 255, 122, 0.06), 0 0 46px rgba(57, 255, 122, 0.07);
+}
+[data-theme='phosphor'] .sheet-scroll::-webkit-scrollbar { width: 12px; }
+[data-theme='phosphor'] .sheet-scroll::-webkit-scrollbar-thumb { background: #1f5a33; border: 3px solid #041008; border-radius: 0; }
+[data-theme='phosphor'] .sheet-scroll::-webkit-scrollbar-thumb:hover { background: #39ff7a; box-shadow: var(--glow); }
+/* each page is drawn from the top, a few lines at a time */
+[data-theme='phosphor'] .page { animation: phDraw 0.45s cubic-bezier(0.25, 0.8, 0.3, 1) backwards; }
+@keyframes phDraw { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* ---------------------------------------------------------------- type */
+[data-theme='phosphor'] h1, [data-theme='phosphor'] .section-title, [data-theme='phosphor'] .sc-title, [data-theme='phosphor'] .panel-title,
+[data-theme='phosphor'] .p2-heading, [data-theme='phosphor'] .brand-name, [data-theme='phosphor'] .nav-label, [data-theme='phosphor'] .nav-heading,
+[data-theme='phosphor'] .tile-title, [data-theme='phosphor'] .modal-title, [data-theme='phosphor'] .fc-title, [data-theme='phosphor'] .find-cat-name,
+[data-theme='phosphor'] .btn, [data-theme='phosphor'] .chip, [data-theme='phosphor'] .segmented button, [data-theme='phosphor'] .toast,
+[data-theme='phosphor'] .search-trigger, [data-theme='phosphor'] .big-title {
+  font-family: var(--vt); font-weight: 400; letter-spacing: 0.02em;
+}
+[data-theme='phosphor'] h1 { font-size: 46px; line-height: 46px; text-transform: uppercase; color: #39ff7a; text-shadow: var(--glow); }
+[data-theme='phosphor'] h1::before { content: '> '; color: var(--accent); }
+[data-theme='phosphor'] h1::after { content: ''; display: inline-block; width: 0.5em; height: 0.82em; margin-left: 8px; vertical-align: -0.06em; background: var(--accent); box-shadow: var(--glow); animation: phBlink 1.05s steps(1) infinite; }
+@keyframes phBlink { 50% { opacity: 0; } }
+[data-theme='phosphor'] .section-title, [data-theme='phosphor'] .sc-title, [data-theme='phosphor'] .panel-title { font-size: 25px; line-height: 26px; text-transform: uppercase; color: #8dffb0; }
+[data-theme='phosphor'] .section-title::before, [data-theme='phosphor'] .sc-title::before, [data-theme='phosphor'] .panel-title::before { content: '// '; color: var(--faint); }
+[data-theme='phosphor'] .brand-name { font-size: 26px; text-transform: uppercase; letter-spacing: 0.12em; }
+[data-theme='phosphor'] .nav-label { font-size: 21px; line-height: 20px; }
+[data-theme='phosphor'] .nav-heading { font-size: 17px; text-transform: uppercase; letter-spacing: 0.1em; }
+[data-theme='phosphor'] .nav-heading::before { content: '-- '; }
+[data-theme='phosphor'] .tile-title, [data-theme='phosphor'] .fc-title { font-size: 20px; line-height: 20px; }
+[data-theme='phosphor'] .title-meta, [data-theme='phosphor'] .tile-meta { font-size: 12px; }
+
+/* ---------------------------------------------------------------- menu */
+[data-theme='phosphor'] .nav-item { border-radius: 0; position: relative; }
+[data-theme='phosphor'] .nav-item:hover { background: var(--accent-wash); color: #b8ffc9; }
+[data-theme='phosphor'] .nav-item.is-active { background: var(--accent); color: var(--accent-ink); text-shadow: none; box-shadow: var(--glow); }
+[data-theme='phosphor'] .nav-item.is-active .nav-count, [data-theme='phosphor'] .nav-item.is-active .nav-icon { color: var(--accent-ink); }
+
+/* ---------------------------------------------------------------- [ buttons ] */
+[data-theme='phosphor'] .btn {
+  font-size: 21px; text-transform: uppercase; border: 0; border-radius: 0; background: transparent; color: #8dffb0; gap: 6px;
+  transition: none;
+}
+[data-theme='phosphor'] .btn::before { content: '['; color: var(--faint); }
+[data-theme='phosphor'] .btn::after { content: ']'; color: var(--faint); }
+[data-theme='phosphor'] .btn:hover, [data-theme='phosphor'] .btn:focus-visible { background: var(--accent); color: var(--accent-ink); text-shadow: none; box-shadow: var(--glow); }
+[data-theme='phosphor'] .btn:hover::before, [data-theme='phosphor'] .btn:hover::after { color: var(--accent-ink); }
+[data-theme='phosphor'] .btn-accent, [data-theme='phosphor'] .btn-primary { background: var(--accent); color: var(--accent-ink); text-shadow: none; box-shadow: var(--glow); }
+[data-theme='phosphor'] .btn-accent::before, [data-theme='phosphor'] .btn-accent::after, [data-theme='phosphor'] .btn-primary::before, [data-theme='phosphor'] .btn-primary::after { color: var(--accent-ink); }
+[data-theme='phosphor'] .btn-accent:hover, [data-theme='phosphor'] .btn-primary:hover { background: #b8ffc9; filter: none; opacity: 1; }
+[data-theme='phosphor'] .btn-ghost::before, [data-theme='phosphor'] .btn-ghost::after { content: none; }
+[data-theme='phosphor'] .icon-btn { border-radius: 0; }
+[data-theme='phosphor'] .icon-btn:hover { background: var(--accent); color: var(--accent-ink); }
+
+/* ---------------------------------------------------------------- the prompt */
+[data-theme='phosphor'] .search-trigger { font-size: 19px; border-radius: 0; background: #010502; border: 1px dashed #2b6b42; color: var(--faint); }
+[data-theme='phosphor'] .search-trigger svg { display: none; }
+[data-theme='phosphor'] .search-trigger span { white-space: nowrap; overflow: hidden; }
+[data-theme='phosphor'] .search-trigger span::before { content: '> '; color: var(--accent); }
+[data-theme='phosphor'] .search-trigger span::after { content: ''; display: inline-block; width: 8px; height: 15px; margin-left: 4px; vertical-align: -2px; background: var(--accent); animation: phBlink 1.05s steps(1) infinite; }
+[data-theme='phosphor'] .search-trigger:hover { border-style: solid; border-color: var(--accent); color: var(--text); }
+[data-theme='phosphor'] kbd { border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px #2b6b42; color: var(--faint); font-family: var(--font); }
+[data-theme='phosphor'] .field { border: 0; border-bottom: 1px solid var(--control); border-radius: 0; background: transparent; }
+[data-theme='phosphor'] .field:focus-within { border-bottom-color: var(--accent); box-shadow: 0 6px 12px -8px rgba(57, 255, 122, 0.6); }
+[data-theme='phosphor'] .field input { caret-color: #39ff7a; }
+[data-theme='phosphor'] .chip, [data-theme='phosphor'] .find-chips button, [data-theme='phosphor'] .p2-chips button { font-size: 18px; border-radius: 0; background: transparent; border: 1px solid #24573a; color: var(--muted); }
+[data-theme='phosphor'] .chip:hover, [data-theme='phosphor'] .find-chips button:hover, [data-theme='phosphor'] .p2-chips button:hover { border-color: var(--accent); color: var(--text); }
+[data-theme='phosphor'] .chip.is-on, [data-theme='phosphor'] .find-chips button[aria-pressed='true'], [data-theme='phosphor'] .p2-chips button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); text-shadow: none; }
+[data-theme='phosphor'] .chip.is-on .chip-n { color: var(--accent-ink); }
+[data-theme='phosphor'] .segmented { border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px #24573a; }
+[data-theme='phosphor'] .segmented button { border-radius: 0; font-size: 18px; }
+[data-theme='phosphor'] .segmented button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); text-shadow: none; }
+/* a block that jumps from side to side */
+[data-theme='phosphor'] .switch { border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px #2b6b42; }
+[data-theme='phosphor'] .switch-knob { border-radius: 0; background: #2b6b42; box-shadow: none; transition: transform 0.2s var(--ease); }
+[data-theme='phosphor'] .switch.is-on { background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent); }
+[data-theme='phosphor'] .switch.is-on .switch-knob { background: var(--accent); box-shadow: var(--glow); }
+/* bars made of character cells */
+[data-theme='phosphor'] .progress { height: 10px; border-radius: 0; background: repeating-linear-gradient(90deg, #0f2c18 0 7px, transparent 7px 9px); }
+[data-theme='phosphor'] .progress span { border-radius: 0; background: repeating-linear-gradient(90deg, #39ff7a 0 7px, transparent 7px 9px); filter: drop-shadow(0 0 4px rgba(57, 255, 122, 0.6)); }
+
+/* ---------------------------------------------------------------- cards and covers */
+[data-theme='phosphor'] .panel { border: 1px dashed #24573a; background: transparent; }
+[data-theme='phosphor'] .fc, [data-theme='phosphor'] .find-cat { border: 1px solid #1d4a2a; border-radius: 0; background: #030b05; }
+[data-theme='phosphor'] .fc:hover, [data-theme='phosphor'] .find-cat:hover { border-color: var(--accent); box-shadow: var(--glow); }
+/* pictures shown in green phosphor until you point at them */
+[data-theme='phosphor'] .tile-cover .cover-img, [data-theme='phosphor'] .fc-img, [data-theme='phosphor'] .find-cat-img, [data-theme='phosphor'] img.continue-art, [data-theme='phosphor'] .cover-fallback-art {
+  filter: grayscale(1) sepia(1) hue-rotate(62deg) saturate(3.2) brightness(0.78) contrast(1.25);
+  transition: filter 0.3s var(--ease), opacity 0.28s;
+}
+[data-theme='phosphor'] .tile-hit:hover .cover-img, [data-theme='phosphor'] .tile-hit:focus-visible .cover-img, [data-theme='phosphor'] .fc:hover .fc-img,
+[data-theme='phosphor'] .find-cat:hover .find-cat-img, [data-theme='phosphor'] .continue-card:hover img.continue-art { filter: none; }
+[data-theme='phosphor'] .tile-cover::after { box-shadow: inset 0 0 0 1px #1d4a2a; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.25) 0 1px, transparent 1px 3px); }
+[data-theme='phosphor'] .tile-hit:hover .tile-cover, [data-theme='phosphor'] .tile-hit:focus-visible .tile-cover { transform: none; outline: 1px solid var(--accent); outline-offset: 3px; box-shadow: var(--glow); }
+[data-theme='phosphor'] .big-tile.is-focus { box-shadow: 0 0 0 2px var(--accent), 0 0 30px rgba(57, 255, 122, 0.45); }
+
+/* ---------------------------------------------------------------- windows */
+[data-theme='phosphor'] .modal, [data-theme='phosphor'] .palette, [data-theme='phosphor'] .ctx-menu {
+  border-radius: 4px; background: #020804; backdrop-filter: none; border: 1px solid #2b6b42;
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(57, 255, 122, 0.08), 0 0 40px rgba(57, 255, 122, 0.1);
+}
+[data-theme='phosphor'] .modal-title { font-size: 26px; text-transform: uppercase; }
+[data-theme='phosphor'] .modal-title::before { content: '[ '; color: var(--faint); }
+[data-theme='phosphor'] .modal-title::after { content: ' ]'; color: var(--faint); }
+[data-theme='phosphor'] .ctx-item, [data-theme='phosphor'] .palette-item { border-radius: 0; }
+[data-theme='phosphor'] .ctx-item:hover, [data-theme='phosphor'] .ctx-item:focus-visible, [data-theme='phosphor'] .palette-item.is-on { background: var(--accent); color: var(--accent-ink); text-shadow: none; }
+[data-theme='phosphor'] .ctx-item:hover svg, [data-theme='phosphor'] .palette-item.is-on .palette-hint { color: var(--accent-ink); }
+[data-theme='phosphor'] .palette-input input { font-family: var(--vt); font-size: 22px; caret-color: #39ff7a; }
+[data-theme='phosphor'] .palette-input::before { content: '>'; font-family: var(--vt); font-size: 22px; color: var(--accent); }
+[data-theme='phosphor'] .toast { font-size: 21px; border-radius: 0; background: var(--accent); color: var(--accent-ink); text-shadow: none; box-shadow: var(--glow), 0 12px 32px rgba(0, 0, 0, 0.6); }
+[data-theme='phosphor'] .toast::before { content: '> '; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='phosphor'] body::before, [data-theme='phosphor'] body::after, [data-theme='phosphor'] h1::after,
+  [data-theme='phosphor'] .search-trigger span::after, [data-theme='phosphor'] .page { animation: none; }
+}
+html.reduce-motion[data-theme='phosphor'] body::before, html.reduce-motion[data-theme='phosphor'] body::after,
+html.reduce-motion[data-theme='phosphor'] h1::after, html.reduce-motion[data-theme='phosphor'] .search-trigger span::after,
+html.reduce-motion[data-theme='phosphor'] .page { animation: none; }

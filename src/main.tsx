@@ -6,6 +6,7 @@ import '@fontsource/caveat/400.css';
 import '@fontsource/caveat/600.css';
 import '@fontsource/caveat/700.css';
 import '@fontsource/poiret-one/400.css';
+import '@fontsource/vt323/400.css';
 import './styles/tokens.css';
 import './styles/app.css';
 import './styles/layout.css';
@@ -19,6 +20,9 @@ import './styles/showcase.css';
 import './styles/studio.css';
 import './styles/discover.css';
 import './styles/special.css';
+import './styles/special-aero.css';
+import './styles/special-phosphor.css';
+import './styles/special-controls.css';
 import App from './App';
 import { installErrorCatch } from './lib/errors';
 

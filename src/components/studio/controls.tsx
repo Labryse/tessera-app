@@ -7,7 +7,7 @@ import { t } from '../../lib/i18n';
 export interface Ctx {
   d: CustomTheme;
   change: (f: (d: CustomTheme) => CustomTheme) => void;
-  part: <K extends 'radii' | 'type' | 'surface' | 'backdrop' | 'touches' | 'layout'>(k: K, patch: Partial<NonNullable<CustomTheme[K]>> | null) => void;
+  part: <K extends 'radii' | 'type' | 'surface' | 'backdrop' | 'touches' | 'layout' | 'effects' | 'motion' | 'controls'>(k: K, patch: Partial<NonNullable<CustomTheme[K]>> | null) => void;
   swatches: string[];
   dock: React.RefObject<HTMLDivElement | null>;
 }

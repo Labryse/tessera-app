@@ -127,6 +127,19 @@ pub async fn candidates_full(http: &reqwest::Client, q: &str) -> (Vec<Candidate>
     (out, complete)
 }
 
+/// the same game on Steam, by name only and only when the name matches closely.
+/// Some(None): Steam answered and has no such game; None: Steam could not be asked
+pub async fn steam_twin(http: &reqwest::Client, title: &str) -> Option<Option<u32>> {
+    let want = norm(&clean_name(title));
+    if want.len() < 3 {
+        return Some(None);
+    }
+    let q: String = clean_name(title).chars().map(|c| if c.is_alphanumeric() || c == ' ' || c == ':' { c } else { ' ' }).collect();
+    let v = get(http, "https://store.steampowered.com/api/storesearch/", &[("term", q.trim()), ("l", "english"), ("cc", "US")]).await?;
+    let items = v["items"].as_array()?;
+    Some(items.iter().take(6).find(|it| it["name"].as_str().is_some_and(|n| norm(n) == want)).and_then(|it| it["id"].as_u64()).map(|a| a as u32))
+}
+
 /// Some(answer) when the sources answered, None when they could not be asked
 pub async fn auto_checked(http: &reqwest::Client, title: &str) -> Option<Option<Candidate>> {
     let want = norm(&clean_name(title));

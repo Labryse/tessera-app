@@ -2,12 +2,12 @@
 // opens a page with its buttons. The library has covers, the others wide art,
 // friends their avatars, stats big numbers. One browser drives them all.
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
-import { BarChart3, Bell, BellRing, Delete, ExternalLink, Gamepad2, Heart, LibraryBig, MessageSquare, Newspaper, Play, Search, Store, Tag, User, Users, Wrench } from 'lucide-react';
+import { BarChart3, Bell, BellRing, Delete, ExternalLink, EyeOff, FolderOpen, Gamepad2, Gift, Heart, LibraryBig, MessageSquare, Newspaper, Play, Search, Store, Tag, Trash2, User, Users, Wrench } from 'lucide-react';
 import { useStore } from '../store';
 import { isSystem, lastPlayed, PLATFORMS, totalMinutes, type Game, type PlatformId } from '../data/library';
-import { ago, duration, int, pct } from '../lib/format';
+import { ago, duration, gb, int, pct } from '../lib/format';
 import { tick, type PadAction, type PadKind } from '../lib/pad';
-import { api, type Friend, type ShopHit } from '../lib/backend';
+import { api, type FindCard, type FindCategory, type FreeGame, type Friend, type ShopHit } from '../lib/backend';
 import { Cover } from './bits';
 import { SessionBar, clock, elapsed, typicalMinutes, usually } from './Session';
 import { Glyph, type Handler } from './BigPicture';
@@ -18,6 +18,10 @@ import { cheapest, money, openDeal } from './Stores';
 import { follow, unfollow, useTracked } from './Track';
 import { fetchFriends } from './Friends';
 import { steam, steamId } from './FriendMenu';
+import { pickShelf } from './Picker';
+import { findData, ownedApps } from './Discover';
+import { freeData, freeWhen } from './Freebies';
+import { removable } from './DiskView';
 import { t as tr, locale } from '../lib/i18n';
 
 export type TabId = 'library' | 'wishlist' | 'shop' | 'news' | 'friends' | 'stats';
@@ -343,19 +347,34 @@ function useGameItem(now: number) {
 function LibraryTab(p: TabProps) {
   const { games, demo } = useStore();
   const item = useGameItem(p.now);
+  // drawn once per library change, so the shelves don't reshuffle under the cursor
+  const picked = useMemo(() => {
+    const pc = games.filter((g) => !isSystem(g.platform));
+    return { evening: pickShelf(pc, 'evening'), weekend: pickShelf(pc, 'weekend'), long: pickShelf(pc, 'long') };
+  }, [games]);
   const shelves = useMemo((): BigShelf[] => {
     const pc = games.filter((g) => !isSystem(g.platform));
     const retro = (Object.keys(PLATFORMS) as PlatformId[])
       .filter((x) => PLATFORMS[x].kind === 'system')
       .map((x) => ({ id: x, label: PLATFORMS[x].name, games: games.filter((g) => g.platform === x && (demo || g.installed)).sort(byTitle) }));
+    // "Ne oynasam?": one shelf per length, each game with its reason
+    const pick = (id: 'evening' | 'weekend' | 'long', label: string): BigShelf => ({
+      id: `pick-${id}`, label, shape: 'cover',
+      items: picked[id].map(({ g, why }) => { const it = item(g); return { ...it, key: `pick-${id}:${g.id}`, meta: [why, ...(it.meta ?? [])] }; }),
+    });
+    const picks = [pick('evening', tr('Ne oynasam: bir akşamlık')), pick('weekend', tr('Ne oynasam: hafta sonuluk')), pick('long', tr('Ne oynasam: uzun soluklu'))].filter((x) => x.items.length > 0);
     return [
-      { id: 'recent', label: tr('Kaldığın yerden'), games: games.filter((g) => lastPlayed(g)).sort(byRecent).slice(0, 16) },
+      ...[{ id: 'recent', label: tr('Kaldığın yerden'), games: games.filter((g) => lastPlayed(g)).sort(byRecent).slice(0, 16) }]
+        .filter((x) => x.games.length > 0).map((x) => ({ id: x.id, label: x.label, shape: 'cover' as const, items: x.games.map(item) })),
+      ...picks,
+      ...[
       { id: 'installed', label: tr('Yüklü'), games: pc.filter((g) => g.installed).sort(byRecent) },
       { id: 'favorites', label: tr('Favoriler'), games: games.filter((g) => g.favorite).sort(byRecent) },
       ...retro,
       { id: 'all', label: tr('Tüm oyunlar'), games: pc.slice().sort(byTitle) },
-    ].filter((s) => s.games.length > 0).map((s) => ({ id: s.id, label: s.label, shape: 'cover' as const, items: s.games.map(item) }));
-  }, [games, demo, p.now]); // eslint-disable-line react-hooks/exhaustive-deps
+      ].filter((s) => s.games.length > 0).map((s) => ({ id: s.id, label: s.label, shape: 'cover' as const, items: s.games.map(item) })),
+    ];
+  }, [games, demo, p.now, picked]); // eslint-disable-line react-hooks/exhaustive-deps
   return <ShelfBrowser {...p} shelves={shelves} empty={tr('Kütüphane boş.')} />;
 }
 
@@ -419,9 +438,18 @@ function Keyboard({ q, setQ, at, kind }: { q: string; setQ: (v: string) => void;
 }
 
 function ShopTab(p: TabProps) {
-  const { demo, games, notify } = useStore();
+  const { demo, games, notify, prefs, setPref } = useStore();
   const tracked = useTracked();
   const [popular, setPopular] = useState<ShopHit[] | null>(null);
+  const [free, setFree] = useState<FreeGame[]>([]);
+  const [forYou, setForYou] = useState<FindCard[]>([]);
+  const [cats, setCats] = useState<FindCategory[]>([]);
+  const [genre, setGenre] = useState<{ cat: FindCategory; items: FindCard[] | null } | null>(null);
+  useEffect(() => {
+    freeData(demo).then(setFree).catch(() => {});
+    findData.forYou(demo, games, prefs.dismissed).then(setForYou).catch(() => {});
+    findData.categories(demo).then(setCats).catch(() => {});
+  }, [demo]); // eslint-disable-line react-hooks/exhaustive-deps
   const [q, setQ] = useState('');
   const [results, setResults] = useState<ShopHit[] | null>(null);
   const [kb, setKb] = useState(false);
@@ -472,17 +500,66 @@ function ShopTab(p: TabProps) {
     };
   };
 
+  // a suggestion from the Steam store: its price page (or Steam), not interested, follow
+  const cardItem = (c: FindCard, shelf: string): BigItem => {
+    const openIt = async () => {
+      if (demo) { notify(tr('{0}: fiyat sayfası masaüstü uygulamasında açılır', c.title)); return; }
+      const gid = await api.shopGidForApp(c.appid).catch(() => null);
+      if (gid) { setJump(null); setResults([{ gid, title: c.title, type: 'game', mature: false, art: { banner: c.art.header, small: c.art.header, boxart: null } }]); setJump(`results:${Date.now()}`); return; }
+      api.openUrl(`https://store.steampowered.com/app/${c.appid}`).catch(() => {});
+    };
+    const followIt = async () => {
+      const gid = demo ? `demo-${c.appid}` : await api.shopGidForApp(c.appid).catch(() => null);
+      if (!gid) { notify(tr('Bu oyunun fiyatı takip edilemiyor')); return; }
+      follow(gid, c.title, c.art.header).then(() => notify(tr('Takip ediliyor · ucuzlayınca haber verilecek'))).catch((e) => notify(String(e)));
+    };
+    const price = c.price && 'free' in c.price ? tr('Ücretsiz') : c.price?.final ?? null;
+    return {
+      key: `${shelf}:${c.appid}`, title: c.title, art: c.art.header, bg: c.art.hero ?? c.art.wide ?? c.art.header, bgFallback: c.art.header,
+      tag: price ? <span className={`wl-tag ${c.price && !('free' in c.price) && c.price.cut > 0 ? 'is-sale' : ''}`}><span className="wl-amount"><b className="num">{price}</b></span></span> : undefined,
+      sub: c.why ?? c.tags.slice(0, 2).join(' · '),
+      meta: [...(c.why ? [c.why] : []), ...(c.score != null ? [`%${Math.round(c.score)} ${c.label ?? ''}`.trim()] : []), ...c.tags.slice(0, 3)],
+      y: { label: tr('Takip et'), run: () => void followIt() },
+      actions: [
+        { id: 'open', label: tr('Fiyatlara bak'), primary: true, icon: <Store size={16} strokeWidth={1.8} />, run: () => void openIt() },
+        { id: 'follow', label: tr('Takip et'), icon: <Bell size={16} strokeWidth={1.8} />, run: () => void followIt() },
+        { id: 'nope', label: tr('İlgilenmiyorum'), icon: <EyeOff size={16} strokeWidth={1.8} />, run: () => {
+          setPref('dismissed', [...prefs.dismissed.filter((a) => a !== c.appid), c.appid].slice(-400));
+          setForYou((l) => l.filter((x) => x.appid !== c.appid));
+          notify(tr('{0} bir daha önerilmeyecek', c.title));
+        } },
+      ],
+    };
+  };
+  const freeItem = (g: FreeGame): BigItem => ({
+    key: `free:${g.key}`, title: g.title, art: g.image, bg: g.image, sub: freeWhen(g), meta: [g.store === 'epic' ? 'Epic Games Store' : 'Steam', freeWhen(g)],
+    tag: <span className="wl-tag is-sale"><span className="wl-amount"><b>{g.soon ? tr('Yakında') : tr('Ücretsiz')}</b></span></span>,
+    actions: [{ id: 'get', label: g.soon ? tr('Mağazada aç') : tr('Ücretsiz al'), primary: true, icon: <Gift size={16} strokeWidth={1.8} />, run: () => { if (g.url) api.openUrl(g.url).catch(() => {}); else notify(tr('{0}: mağaza sayfası masaüstü uygulamasında açılır', g.title)); } }],
+  });
+  const pickGenre = (c: FindCategory) => {
+    setGenre({ cat: c, items: null });
+    findData.browse(demo, c.id, [...ownedApps(games), ...prefs.dismissed]).then((items) => setGenre({ cat: c, items })).catch(() => setGenre({ cat: c, items: [] }));
+    setJump(`genre:${Date.now()}`);
+  };
+
   const shelves: BigShelf[] = [
     {
       id: 'search', label: tr('Ara'), shape: 'wide',
       items: [{ key: 'search', title: q ? `“${q}”` : tr('Oyun ara'), icon: <Search size={40} strokeWidth={1.8} />, pick: () => { setAt([1, 0]); setKb(true); } }],
     },
     ...(results ? [{ id: 'results', label: tr('Sonuçlar'), shape: 'wide' as const, items: results.map(hitItem) }] : []),
+    ...(genre?.items?.length ? [{ id: 'genre', label: genre.cat.name, shape: 'wide' as const, items: genre.items.map((c) => cardItem(c, 'genre')) }] : []),
+    ...(free.length ? [{ id: 'free', label: tr('Şimdi ücretsiz'), shape: 'wide' as const, items: [...free].sort((a, b) => Number(a.soon) - Number(b.soon)).map(freeItem) }] : []),
+    ...(forYou.length ? [{ id: 'foryou', label: tr('Sana göre'), shape: 'wide' as const, items: forYou.filter((c) => !prefs.dismissed.includes(c.appid)).map((c) => cardItem(c, 'foryou')) }] : []),
     ...(tracked.length ? [{
       id: 'tracked', label: tr('Takip ettiklerin'), shape: 'wide' as const,
       items: tracked.map((x) => hitItem({ gid: x.gid, title: x.title, type: 'game', mature: false, art: { banner: x.art, small: x.art, boxart: null }, prices: x.price != null ? { deals: [{ shop: x.shop ?? '', shopId: x.shopId ?? 0, price: x.price, regular: x.regular ?? x.price, cut: x.cut ?? 0, currency: x.currency ?? 'USD', storeLow: null, voucher: null, drm: [], url: '' }], low: null } : undefined })),
     }] : []),
     ...(popular && popular.length ? [{ id: 'popular', label: tr('Popüler'), shape: 'wide' as const, items: popular.map(hitItem) }] : []),
+    ...(cats.length ? [{
+      id: 'genres', label: tr('Türe göre'), shape: 'wide' as const,
+      items: cats.map((c): BigItem => ({ key: `cat:${c.id}`, title: c.name, art: c.art?.header ?? null, bg: c.art?.hero ?? c.art?.wide ?? null, sub: tr('Bu türün çok satanları'), pick: () => pickGenre(c) })),
+    }] : []),
   ];
 
   const rows = [...KEYS_ROWS.map((r) => r.length), KB_SPECIAL.length];
@@ -508,7 +585,7 @@ function ShopTab(p: TabProps) {
   };
 
   return (
-    <ShelfBrowser {...p} shelves={shelves} loading={!popular} intercept={intercept} focusShelf={jump ? 'results' : null}
+    <ShelfBrowser {...p} shelves={shelves} loading={!popular} intercept={intercept} focusShelf={jump ? jump.split(':')[0] : null}
       overlay={kb ? <Keyboard q={q} setQ={setQ} at={at} kind={p.kind} /> : null} />
   );
 }
@@ -581,7 +658,7 @@ function FriendsTab(p: TabProps) {
 // ---------------------------------------------------------------- stats
 
 function StatsTab(p: TabProps) {
-  const { games } = useStore();
+  const { games, demo, notify } = useStore();
   const item = useGameItem(p.now);
   const shelves = useMemo((): BigShelf[] => {
     const minutes = games.reduce((a, g) => a + totalMinutes(g), 0);
@@ -593,6 +670,8 @@ function StatsTab(p: TabProps) {
     const top = [...games].filter((g) => totalMinutes(g) > 0).sort((a, b) => totalMinutes(b) - totalMinutes(a)).slice(0, 15);
     const bg = top[0] ? top[0].hero ?? top[0].header : null;
     const stat = (k: string, n: string, label: string): BigItem => ({ key: `stat:${k}`, title: n, sub: label, meta: [label], bg });
+    const installed = games.filter((g) => g.installed && !isSystem(g.platform));
+    const spare = installed.filter((g) => removable(g)).sort((a, b) => (b.sizeGB ?? 0) - (a.sizeGB ?? 0));
     return [
       {
         id: 'summary', label: tr('Özet'), shape: 'stat' as const, items: [
@@ -606,6 +685,27 @@ function StatsTab(p: TabProps) {
       },
       { id: 'top', label: tr('En çok oynadıkların'), shape: 'cover' as const, items: top.map(item) },
       { id: 'done', label: tr('Bitirdiklerin'), shape: 'cover' as const, items: finished.map(item) },
+      ...(installed.length ? [{
+        id: 'disk', label: tr('Disk alanı'), shape: 'stat' as const, items: [
+          stat('disk-size', gb(installed.reduce((a, g) => a + (g.sizeGB ?? 0), 0)), tr('Yüklü oyunlar')),
+          stat('disk-count', int(installed.length), tr('Yüklü oyun')),
+          stat('disk-spare', gb(spare.reduce((a, g) => a + (g.sizeGB ?? 0), 0)), tr('Kaldırılabilir')),
+        ],
+      }] : []),
+      {
+        id: 'spare', label: tr('Uzun süredir açılmayan yüklü oyunlar'), shape: 'cover' as const,
+        items: spare.map((g) => {
+          const it = item(g);
+          return {
+            ...it, key: `spare:${g.id}`, meta: [gb(g.sizeGB), ...(it.meta ?? [])],
+            actions: [
+              { id: 'remove', label: tr('Kaldır'), primary: true, icon: <Trash2 size={16} strokeWidth={1.8} />, run: () => { if (demo) notify(tr('{0}: kaldırma, mağazanın kendi ekranında yapılır', g.title)); else api.uninstallGame(g.id).catch((e) => notify(String(e))); } },
+              ...(g.installDir && !demo ? [{ id: 'folder', label: tr('Klasörü aç'), icon: <FolderOpen size={16} strokeWidth={1.8} />, run: () => { api.openGameFolder(g.id).catch((e) => notify(String(e))); } }] : []),
+              ...(it.actions ?? []).filter((a) => a.id !== 'play'),
+            ],
+          };
+        }),
+      },
     ].filter((s) => s.items.length > 0);
   }, [games, p.now]); // eslint-disable-line react-hooks/exhaustive-deps
   return <ShelfBrowser {...p} shelves={shelves} />;

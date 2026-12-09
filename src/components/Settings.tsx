@@ -5,8 +5,9 @@ import { useStore, THEMES, type SettingsSection, type ThemeId } from '../store';
 import { Modal } from './Modal';
 import { AccountsPanel } from './AccountsReal';
 import { SaveSync } from './SaveSync';
-import { Mark } from './bits';
-import { api, isDesktop, type ShellPrefs } from '../lib/backend';
+import { PlayniteImport } from './PlayniteImport';
+import { Mark, Toggle } from './bits';
+import { api, isDesktop, type ShellPrefs, type Snapshot } from '../lib/backend';
 import { WELCOME_EVENT } from './Welcome';
 import { REPORT_EVENT } from './ErrorReport';
 import { CustomThemes } from './ThemeStudio';
@@ -29,19 +30,14 @@ const PREVIEW: Record<ThemeId, { ground: string; surface: string; raised: string
   linen: { ground: '#efeeeb', surface: '#fbfbfa', raised: '#e6e4e0', text: '#1b1a18', accent: '#3a6585' },
   sorbet: { ground: '#f6f0fb', surface: 'rgba(255,253,255,0.86)', raised: '#efe4f8', text: '#2d2438', accent: '#a26ad0', radius: 9,
     bg: tr('radial-gradient(60% 60% at 0% 0%, #ffd9e6, transparent 70%), radial-gradient(60% 60% at 100% 0%, #d8ecff, transparent 70%), radial-gradient(70% 60% at 70% 100%, #d6f5e6, transparent 70%), #f6f0fb') },
-  synth: { ground: '#0b0817', surface: 'rgba(17,12,34,0.92)', raised: '#261c47', text: '#f3edff', accent: '#ff4fd8', edge: 'rgba(255,79,216,0.45)',
-    bg: 'radial-gradient(70% 60% at 100% 0%, rgba(255,79,216,0.35), transparent 70%), radial-gradient(60% 60% at 0% 100%, rgba(63,242,220,0.25), transparent 70%), repeating-linear-gradient(0deg, rgba(124,92,255,0.18) 0 1px, transparent 1px 10px), repeating-linear-gradient(90deg, rgba(124,92,255,0.18) 0 1px, transparent 1px 10px), #0b0817' },
-  bauhaus: { ground: '#efe8da', surface: '#fbf7ef', raised: '#e7dfcf', text: '#161514', accent: '#d63a2b', radius: 1, edge: '#161514',
-    bg: 'radial-gradient(circle at 0 0, #d63a2b 0 26px, transparent 27px), radial-gradient(circle at 100% 100%, #2456a6 0 24px, transparent 25px), linear-gradient(#f2b51f, #f2b51f) right 10px top 0 / 6px 34px no-repeat, #efe8da' },
   abyss: { ground: '#031018', surface: 'rgba(6,24,33,0.88)', raised: '#113543', text: '#e0f3f4', accent: '#4fe0c6',
     bg: 'radial-gradient(60% 50% at 20% 15%, rgba(40,140,160,0.55), transparent 70%), radial-gradient(60% 50% at 85% 40%, rgba(30,80,160,0.5), transparent 70%), #031018' },
   ember: { ground: '#130e0b', surface: '#1a1410', raised: '#2f241c', text: '#f6eadf', accent: '#ff9c52',
     bg: 'radial-gradient(90% 60% at 50% 115%, rgba(255,120,40,0.4), transparent 70%), #130e0b' },
-  phosphor: { ground: '#050806', surface: '#081009', raised: '#132617', text: '#b6ffc8', accent: '#39ff7a', radius: 1, edge: '#1f5a33',
-    bg: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.35) 0 1px, transparent 1px 3px), radial-gradient(90% 80% at 50% 40%, #0d1f12, #030503)' },
-  aero: { ground: '#9fd6f7', surface: 'rgba(255,255,255,0.75)', raised: '#d6ecfb', text: '#0f2a40', accent: '#0a84d6', radius: 10, edge: 'rgba(255,255,255,0.95)',
-    bg: 'radial-gradient(80% 40% at 20% 110%, rgba(120,210,90,0.7), transparent 70%), linear-gradient(180deg, #5bb4ee, #dff1fb)' },
-  press: { ground: '#e9e3d6', surface: '#faf8f2', raised: '#efeadf', text: '#121110', accent: '#c8102e', radius: 0, edge: '#1b1916' },
+  aero: { ground: '#3aa0ea', surface: 'rgba(255,255,255,0.78)', raised: '#bfe3fb', text: '#0b4f8a', accent: '#62c62c', radius: 7, edge: '#ffffff',
+    bg: 'radial-gradient(60% 40% at 20% 110%, #7fd44f, transparent 70%), radial-gradient(40% 40% at 90% 0%, rgba(255,255,255,0.9), transparent 70%), linear-gradient(180deg, #1679d4, #8fd0f6)' },
+  phosphor: { ground: '#030604', surface: '#041008', raised: '#113019', text: '#39ff7a', accent: '#39ff7a', radius: 3, edge: '#1f5a33',
+    bg: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.3) 0 1px, transparent 1px 3px), radial-gradient(circle, #0a1a0e, #030604)' },
   pixel: { ground: '#0f0f1b', surface: '#1a1c2c', raised: '#333c57', text: '#f4f4f4', accent: '#ffcd75', radius: 0, edge: '#000000' },
   blueprint: { ground: '#0b3563', surface: '#0f4377', raised: '#1a5f9f', text: '#f2f7ff', accent: '#ffe07a', radius: 0, edge: '#c4d8ee', bg: 'linear-gradient(rgba(255,255,255,.14) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, rgba(255,255,255,.14) 1px, transparent 1px) 0 0 / 8px 8px, #0b3563' },
   notebook: { ground: '#c9b48f', surface: '#fdfbf3', raised: '#f4eedd', text: '#1f2a44', accent: '#2f5fd0', radius: 3 },
@@ -49,19 +45,6 @@ const PREVIEW: Record<ThemeId, { ground: string; surface: string; raised: string
   deco: { ground: '#0a0a0c', surface: '#111114', raised: '#242226', text: '#f1e8d4', accent: '#d4af37', radius: 0, edge: '#8a6d22' },
 };
 
-function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
-  return (
-    <div className="set-row">
-      <span className="set-text">
-        <span className="set-label">{label}</span>
-        {hint && <span className="set-hint">{hint}</span>}
-      </span>
-      <button role="switch" aria-checked={on} aria-label={label} className={`switch ${on ? 'is-on' : ''}`} onClick={() => onChange(!on)}>
-        <span className="switch-knob" />
-      </button>
-    </div>
-  );
-}
 
 function Choice<T extends string>({ label, hint, value, options, onChange }: { label: string; hint?: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
   return (
@@ -174,6 +157,7 @@ function Background() {
       <Toggle label={tr('Kapatınca tepside çalışsın')} hint={p.closeToTray ? tr('Pencereyi kapatmak Tessera’yı kapatmaz; çıkmak için tepsi simgesine sağ tıkla') : tr('Pencereyi kapatmak Tessera’yı kapatır')} on={p.closeToTray} onChange={(v) => set('closeToTray', v)} />
       <Toggle label={tr('İstek listesi bildirimleri')} hint={tr('İndirime giren ya da çıkan oyunlar için Windows bildirimi')} on={p.notifyWishlist} onChange={(v) => set('notifyWishlist', v)} />
       <Toggle label={tr('Takip edilen oyun bildirimleri')} hint={tr('Fiyat ara’da takip ettiğin bir oyun ucuzlayınca')} on={p.notifyTracked} onChange={(v) => set('notifyTracked', v)} />
+      <Toggle label={tr('Ücretsiz oyun bildirimleri')} hint={tr('Epic ve Steam bir oyunu bedavaya verince')} on={p.notifyFree} onChange={(v) => set('notifyFree', v)} />
       <Toggle label={tr('Oturum bildirimleri')} hint={tr('Pencere kapalıyken biten oyun oturumları için')} on={p.notifySessions} onChange={(v) => set('notifySessions', v)} />
     </div>
   );
@@ -224,6 +208,7 @@ function LibraryPrefs() {
 function DataPrefs() {
   const { backupExtra, applyBackupExtra, refresh, notify, demo, prefs, setPref } = useStore();
   const [busy, setBusy] = useState(false);
+  const [pn, setPn] = useState(false);
   const stamp = new Date().toISOString().slice(0, 10);
 
   const doExport = async () => {
@@ -260,12 +245,79 @@ function DataPrefs() {
         </div>
       </div>
       <div className="set-group">
+        <div className="set-row">
+          <span className="set-text"><span className="set-label">{tr('Playnite')}</span><span className="set-hint">{tr('Süreler, kategoriler, favoriler, puanlar, notlar ve durumlar')}</span></span>
+          <span className="set-actions"><button className="btn btn-sm" onClick={() => setPn(true)} disabled={busy || demo}><Download size={14} strokeWidth={1.8} /> {tr('Aktar')}</button></span>
+        </div>
+      </div>
+      <PlayniteImport open={pn} onClose={() => setPn(false)} />
+      <DailyCopies />
+      <div className="set-group">
         <div className="set-row"><span className="set-text"><span className="set-label">{tr('Veritabanı')}</span><span className="set-hint">{isDesktop ? tr('%APPDATA%\\app.tessera.desktop\\tessera.db') : tr('Örnek veri')}</span></span></div>
         <div className="set-row"><span className="set-text"><span className="set-label">{tr('Anahtarlar')}</span><span className="set-hint">{tr('Windows Kimlik Bilgisi Yöneticisi')}</span></span></div>
       </div>
       <div className="set-group">
         <Toggle label={tr('Hata olunca bildirmeyi öner')} hint={tr('Rapor kendiliğinden gönderilmez; önce sen görürsün')} on={prefs.offerReports} onChange={(v) => setPref('offerReports', v)} />
       </div>
+    </div>
+  );
+}
+
+const DAY = 86_400;
+
+function DailyCopies() {
+  const { demo, notify } = useStore();
+  const [list, setList] = useState<Snapshot[] | null>(null);
+  const [armed, setArmed] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = () => {
+    if (demo) {
+      const now = Math.floor(Date.now() / 1000);
+      setList([0, 1, 2].map((d) => ({ file: "tessera-" + (now - d * DAY - 3600) + ".db", at: now - d * DAY - 3600, bytes: 5_900_000 - d * 40_000, games: 31 })));
+      return;
+    }
+    api.snapshotList().then(setList).catch(() => setList([]));
+  };
+  useEffect(load, [demo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const when = (at: number) => new Date(at * 1000).toLocaleString(lang === 'en' ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'long', weekday: 'long', hour: '2-digit', minute: '2-digit' });
+  const size = (b: number) => tr('{0} MB', (b / 1_048_576).toFixed(1));
+  const takeNow = async () => {
+    if (demo) { notify(tr('Örnek veride yedek alınmaz')); return; }
+    setBusy(true);
+    try { await api.snapshotTake(); notify(tr('Yedek alındı')); load(); } catch (err) { notify(String(err)); }
+    setBusy(false);
+  };
+  const restore = async (file: string) => {
+    if (demo) { notify(tr('Örnek veride yedeğe dönülmez')); setArmed(null); return; }
+    setBusy(true);
+    try { await api.snapshotRestore(file); } catch (err) { notify(String(err)); setBusy(false); }
+  };
+  return (
+    <div className="set-group">
+      <div className="set-row">
+        <span className="set-text"><span className="set-label">{tr('Günlük yedekler')}</span><span className="set-hint">{tr('Her gün kendiliğinden alınır, son 7 gün saklanır')}</span></span>
+        <span className="set-actions"><button className="btn btn-sm" onClick={takeNow} disabled={busy}>{tr('Şimdi yedekle')}</button></span>
+      </div>
+      {list?.length === 0 && <div className="set-row"><span className="set-hint">{tr('Henüz yedek yok; ilki birkaç dakika içinde alınır.')}</span></div>}
+      {list?.map((s) => (
+        <div className="set-row snap-row" key={s.file}>
+          <span className="set-text">
+            <span className="set-label">{when(s.at)}</span>
+            <span className="set-hint">{s.games != null ? tr('{0} oyun', s.games) + ' · ' : ''}{size(s.bytes)}</span>
+          </span>
+          <span className="set-actions">
+            {armed === s.file ? (
+              <>
+                <span className="snap-warn">{tr('Tessera yeniden başlar')}</span>
+                <button className="btn btn-sm btn-ghost" onClick={() => setArmed(null)} disabled={busy}>{tr('Vazgeç')}</button>
+                <button className="btn btn-sm btn-accent" onClick={() => restore(s.file)} disabled={busy}>{tr('Bu güne dön')}</button>
+              </>
+            ) : (
+              <button className="btn btn-sm" onClick={() => setArmed(s.file)} disabled={busy}>{tr('Geri dön')}</button>
+            )}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }

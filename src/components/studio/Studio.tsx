@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeftRight, Brush, LayoutDashboard, ToggleRight, Code2, Copy, Dices, Eye, ImagePlus, Layers, MousePointerClick, Plus, Redo2, RotateCcw, Shapes,
-  Sparkles, SquareDashed, Trash2, Type, Undo2, Wallpaper, X,
+  Sparkles, SquareDashed, Trash2, Type, Undo2, Wallpaper, X, Wand2, Gauge, SlidersHorizontal,
 } from 'lucide-react';
 import { THEMES, useStore, type ThemeId } from '../../store';
 import {
@@ -19,6 +19,7 @@ import { candidates, nameOf, pick } from './pickElement';
 import { t } from '../../lib/i18n';
 import { Flip, Group, Seg, Slider, type Ctx } from './controls';
 import { FeaturesTab, LayoutTab } from './LayoutTabs';
+import { ControlsTab, EffectsTab, MotionTab } from './FxTabs';
 
 // ---------------------------------------------------------------- opening and closing
 
@@ -81,14 +82,17 @@ function revert(base: string) {
   document.documentElement.dataset.theme = before?.base ?? base;
 }
 
-type Tab = 'colors' | 'type' | 'shape' | 'surface' | 'backdrop' | 'touches' | 'layout' | 'features' | 'parts' | 'css';
+type Tab = 'colors' | 'type' | 'shape' | 'surface' | 'backdrop' | 'effects' | 'touches' | 'controls' | 'motion' | 'layout' | 'features' | 'parts' | 'css';
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: 'colors', label: t('Renkler'), icon: <Brush size={15} strokeWidth={1.8} /> },
   { id: 'type', label: t('Yazı'), icon: <Type size={15} strokeWidth={1.8} /> },
   { id: 'shape', label: t('Şekil'), icon: <Shapes size={15} strokeWidth={1.8} /> },
   { id: 'surface', label: t('Yüzey'), icon: <Layers size={15} strokeWidth={1.8} /> },
   { id: 'backdrop', label: t('Arka plan'), icon: <Wallpaper size={15} strokeWidth={1.8} /> },
+  { id: 'effects', label: t('Efektler'), icon: <Wand2 size={15} strokeWidth={1.8} /> },
   { id: 'touches', label: t('Dokunuş'), icon: <Sparkles size={15} strokeWidth={1.8} /> },
+  { id: 'controls', label: t('Kontroller'), icon: <SlidersHorizontal size={15} strokeWidth={1.8} /> },
+  { id: 'motion', label: t('Hareket'), icon: <Gauge size={15} strokeWidth={1.8} /> },
   { id: 'layout', label: t('Yerleşim'), icon: <LayoutDashboard size={15} strokeWidth={1.8} /> },
   { id: 'features', label: t('Özellikler'), icon: <ToggleRight size={15} strokeWidth={1.8} /> },
   { id: 'parts', label: t('Öğeler'), icon: <MousePointerClick size={15} strokeWidth={1.8} /> },
@@ -218,7 +222,10 @@ function Dock({ start }: { start: CustomTheme | null }) {
         {tab === 'shape' && <ShapeTab {...ctx} />}
         {tab === 'surface' && <SurfaceTab {...ctx} />}
         {tab === 'backdrop' && <BackdropTab {...ctx} />}
+        {tab === 'effects' && <EffectsTab {...ctx} />}
         {tab === 'touches' && <TouchesTab {...ctx} />}
+        {tab === 'controls' && <ControlsTab {...ctx} />}
+        {tab === 'motion' && <MotionTab {...ctx} />}
         {tab === 'layout' && <LayoutTab {...ctx} />}
         {tab === 'features' && <FeaturesTab {...ctx} />}
         {tab === 'parts' && <PartsTab {...ctx} />}

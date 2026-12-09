@@ -9,6 +9,7 @@ import { api, type Deal, type GamePrices, type ShopHit, type ShopInfo } from '..
 import { cheapest, KeyAsk, money, PriceList, samplePrices, ShopMark } from './Stores';
 import { steamApp } from './News';
 import { FollowButton, TrackedShelf, useIsTracked } from './Track';
+import { FreeShelf } from './Freebies';
 import { DiscoverHome } from './Discover';
 import { Img } from './bits';
 import type { Game } from '../data/library';
@@ -341,7 +342,10 @@ function ShopSearch() {
             {shown.map((h, i) => <ShopCard key={h.gid} h={h} i={i} shop={narrow.shop} />)}
           </div>
         </>
-      ) : hasKey && (
+      ) : (
+        <>
+        <FreeShelf />
+        {hasKey && (
         <>
         <TrackedShelf />
         <DiscoverHome />
@@ -359,6 +363,8 @@ function ShopSearch() {
             </div>
           )}
         </section>
+        </>
+        )}
         </>
       )}
     </div>

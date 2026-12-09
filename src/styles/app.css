@@ -28,6 +28,11 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 12.5px; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+/* a text box shows focus by its caret and its own frame, not by a ring drawn around it */
+:is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), textarea):focus-visible { outline: none; }
+html.pad-nav :is(input, textarea):focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* panels and dialogs that take focus only to hold it */
+:root [tabindex='-1']:focus-visible { outline: none; }
 ::selection { background: var(--accent); color: var(--accent-ink); }
 
 .num { font-variant-numeric: tabular-nums; }
@@ -258,7 +263,7 @@ h1 { font-size: 24px; line-height: 30px; font-weight: 650; letter-spacing: -0.01
   background: var(--surface);
   color: var(--muted);
 }
-.field:focus-within { border-color: var(--control); }
+.field:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, var(--control)); }
 .field input, .field select { border: 0; outline: 0; background: transparent; color: var(--text); height: 100%; }
 .field input::placeholder { color: var(--faint); }
 .field-search input { width: 150px; }
@@ -666,7 +671,7 @@ html.dim-remote .tile.is-remote .tile-hit:hover .cover-img { filter: none; opaci
   background: var(--plastic);
   transition: transform 0.25s var(--ease);
 }
-[data-theme='linen'] .cart, [data-theme='sorbet'] .cart, [data-theme='bauhaus'] .cart { --plastic: #8d8f94; }
+[data-theme='linen'] .cart, [data-theme='sorbet'] .cart { --plastic: #8d8f94; }
 .tile-hit:hover .cart { transform: translateY(-3px) rotate(-0.6deg); }
 .cart::before {
   content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);

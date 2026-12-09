@@ -24,6 +24,7 @@ pub fn prefs(st: &AppState) -> Value {
         "notifyWishlist": pref(st, "notifyWishlist"),
         "notifySessions": pref(st, "notifySessions"),
         "notifyTracked": pref(st, "notifyTracked"),
+        "notifyFree": pref(st, "notifyFree"),
         "autostart": autostart_on(),
     })
 }
@@ -155,6 +156,18 @@ pub fn wishlist_watch(app: AppHandle) {
                     let _ = app.emit("tracked", crate::track::list(&st));
                     if pref(&st, "notifyTracked") {
                         if let Some((title, body)) = crate::track::message(&cheaper) {
+                            notify(&app, &title, &body);
+                        }
+                    }
+                }
+            }
+            // games given away on Epic and Steam
+            let last = crate::freebies::saved(&st)["checkedAt"].as_i64().unwrap_or(0);
+            if db::now() - last > crate::freebies::EVERY {
+                if let Ok((v, fresh)) = crate::freebies::refresh(&st).await {
+                    let _ = app.emit("free-games", &v);
+                    if pref(&st, "notifyFree") {
+                        if let Some((title, body)) = crate::freebies::message(&fresh) {
                             notify(&app, &title, &body);
                         }
                     }

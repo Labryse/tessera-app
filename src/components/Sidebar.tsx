@@ -135,7 +135,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
         {item(t('İstatistikler'), { name: 'stats' }, route.name === 'stats', { icon: <BarChart3 {...ic} />, k: 'stats' })}
         {item(t('Güncellemeler'), { name: 'news' }, route.name === 'news', { icon: <Newspaper {...ic} />, k: 'news' })}
         {(wishlist || accounts.some((a) => a.platform === 'steam')) && item(t('İstek listesi'), { name: 'wishlist' }, route.name === 'wishlist', { icon: <Bookmark {...ic} />, count: onSale || undefined, k: 'wishlist' })}
-        {item(t('Fiyat ara'), { name: 'shop' }, route.name === 'shop', { icon: <Tag {...ic} />, k: 'shop' })}
+        {item(t('Oyun ara'), { name: 'shop' }, route.name === 'shop', { icon: <Tag {...ic} />, k: 'shop' })}
         {(demo || accounts.some((a) => a.platform === 'steam')) && item(t('Arkadaşlar'), { name: 'friends' }, route.name === 'friends', { icon: <Users {...ic} />, k: 'friends' })}
       </nav>
 

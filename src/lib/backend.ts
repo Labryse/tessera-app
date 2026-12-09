@@ -50,6 +50,16 @@ export interface PriceData { gid?: string; deals: Deal[]; low: { price: number; 
 export interface GamePrices extends Partial<PriceData> { found: boolean; hasKey: boolean; apps?: Record<string, boolean> }
 export interface ShopArt { banner: string | null; small: string | null; boxart: string | null }
 /** a game found by the price search; type is game, dlc, package… */
+/** a game from the Steam store for the discovery pages and the similar-games shelf */
+export interface FindCard {
+  appid: number; title: string;
+  art: { header: string; capsule: string; hero: string | null; wide: string };
+  score: number | null; reviews: number; label: string | null; tags: string[];
+  price: { free: true } | { final: string | null; original: string | null; cut: number } | null;
+  released: number | null; why: string | null;
+}
+export interface FindTag { id: number; name: string }
+export interface FindCategory { id: number; name: string; art: FindCard['art'] | null }
 export interface ShopHit { gid: string; title: string; type: string | null; mature: boolean; art: ShopArt; prices?: PriceData; appid?: number | null; from?: string }
 export interface ShopInfo {
   gid: string; title: string; type: string | null; art: ShopArt; appid: number | null; earlyAccess: boolean; tags: string[];
@@ -130,6 +140,12 @@ export const api = {
   shopSearch: (q: string) => invoke<{ hasKey: boolean; items: ShopHit[]; apps?: Record<string, boolean> }>('shop_search', { q }),
   shopPopular: () => invoke<{ hasKey: boolean; items: ShopHit[]; apps?: Record<string, boolean> }>('shop_popular'),
   shopArt: (gids: string[]) => invoke<Record<string, ShopArt>>('shop_art', { gids }),
+  findSimilar: (appid: number | null, tags: string[], owned: number[]) => invoke<{ tags: string[]; items: FindCard[] }>('discover_similar', { appid, tags, owned }),
+  findForYou: (played: [number, number][], owned: number[]) => invoke<{ tags: FindTag[]; items: FindCard[] }>('discover_for_you', { played, owned }),
+  findBrowse: (tags: number[], sort: 'popular' | 'best' | 'trending' | 'new', owned: number[]) => invoke<{ items: FindCard[] }>('discover_browse', { tags, sort, owned }),
+  findCategories: () => invoke<FindCategory[]>('discover_categories'),
+  findTags: () => invoke<FindTag[]>('discover_tags'),
+  shopGidForApp: (appid: number) => invoke<string | null>('shop_gid_for_app', { appid }),
   errorInfo: () => invoke<{ version: string; os: string; repo: string | null; log: string }>('error_info'),
   errorClear: () => invoke<void>('error_clear'),
   themeList: () => invoke<import('./customThemes').CustomTheme[]>('theme_list'),

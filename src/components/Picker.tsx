@@ -2,11 +2,12 @@
 // like a slot reel, slows down and settles on one game; the room behind takes
 // on that game's art.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { BellOff, Shuffle, Download, ExternalLink, Play, X } from 'lucide-react';
+import { BellOff, Shuffle, Download, ExternalLink, Play, X, SlidersHorizontal, Search } from 'lucide-react';
 import { useStore, type PickerScope } from '../store';
 import { PLATFORMS, isSystem, lastPlayed, totalMinutes, type Game } from '../data/library';
 import { Modal } from './Modal';
 import { Cover } from './bits';
+import { inScope } from './Library';
 import { ago, duration } from '../lib/format';
 
 import { t as tr, locale } from '../lib/i18n';
@@ -43,6 +44,12 @@ const WEEKEND = new Set(['Görsel Roman', 'Yürüme Simülatörü', 'Kaçış Od
   'Hikâye Odaklı', 'Gizlilik', 'Hayatta Kalma - Korku', 'Point & Click',
   'Visual Novel', 'Walking Simulator', 'Escape Room', 'Story Rich', 'Adventure', 'Platformer', 'Puzzle Platformer', '2D Platformer', '3D Platformer',
   'Psychological Horror', 'Mystery', 'Cinematic', 'Atmospheric', 'Puzzle', 'Emotional', 'Choose Your Own Adventure', 'Stealth', 'Survival Horror']);
+
+/** a game's genres for the filter: its strongest store tags and its genres, once each */
+const genresOf = (g: Game) => [...new Set([...g.storeTags.slice(0, 12), ...g.genres])];
+
+// the genre and category picks, kept between openings of the window
+let kept: { tags: string[]; all: boolean; cats: string[] } = { tags: [], all: false, cats: [] };
 
 const SNOOZE_KEY = 'tessera.snoozed';
 const readSnoozed = (): Record<string, number> => {
@@ -109,13 +116,22 @@ function ReelCover({ g }: { g: Game }) {
 }
 
 export function Picker() {
-  const { games, pickerOpen, pickerScope, closePicker, go, launch, prefs } = useStore();
+  const { games, pickerOpen, pickerScope, closePicker, go, launch, prefs, collections } = useStore();
   // "Tüm kütüphane" lets go of the category for this opening only
   const [freed, setFreed] = useState<PickerScope | null>(null);
   const among = pickerScope && freed !== pickerScope ? pickerScope : null;
   const [pool, setPool] = useState<Pool>('all');
   const [len, setLen] = useState<Len>('any');
   const [installedOnly, setInstalledOnly] = useState(false);
+  const [tags, setTagsState] = useState<string[]>(kept.tags);
+  const [allTags, setAllTagsState] = useState(kept.all);
+  const [cats, setCatsState] = useState<string[]>(kept.cats);
+  const setTags = (v: string[]) => { kept = { ...kept, tags: v }; setTagsState(v); };
+  const setAllTags = (v: boolean) => { kept = { ...kept, all: v }; setAllTagsState(v); };
+  const setCats = (v: string[]) => { kept = { ...kept, cats: v }; setCatsState(v); };
+  const [panel, setPanel] = useState(false);
+  const [tagQ, setTagQ] = useState('');
+  const [tagMore, setTagMore] = useState(false);
   const [snoozed, setSnoozed] = useState(readSnoozed);
   const [order, setOrder] = useState<Game[]>([]);
   const [reel, setReel] = useState<{ strip: Game[]; next: Game[] } | null>(null);
@@ -124,10 +140,26 @@ export function Picker() {
   const stripRef = useRef<HTMLDivElement>(null);
   const anim = useRef<Animation | null>(null);
 
-  const candidates = useMemo(() => {
+  // everything the other choices allow; the genre and category picks narrow it further
+  const base = useMemo(() => {
     const only = among ? new Set(among.ids) : null;
     return games.filter((g) => (!only || only.has(g.id)) && fits(g, pool, len, installedOnly, snoozed, !!only));
   }, [games, pool, len, installedOnly, snoozed, among]);
+  const inCats = useCallback((g: Game) => !cats.length || cats.some((c) => inScope(g, { kind: 'collection', id: c }, collections)), [cats, collections]);
+  const candidates = useMemo(() => base.filter((g) => {
+    if (!inCats(g)) return false;
+    if (!tags.length) return true;
+    const mine = genresOf(g);
+    return allTags ? tags.every((t) => mine.includes(t)) : tags.some((t) => mine.includes(t));
+  }), [base, inCats, tags, allTags]);
+  // genres to offer: those of the games the other choices leave, most common first
+  const genreCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const g of base) if (inCats(g)) for (const t of genresOf(g)) m.set(t, (m.get(t) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], locale));
+  }, [base, inCats]);
+  const catCounts = useMemo(() => collections.map((c) => ({ id: c.id, n: base.filter((g) => inScope(g, { kind: 'collection', id: c.id }, collections)).length })).filter((c) => c.n > 0), [base, collections]);
+  const nPicked = tags.length + cats.length;
 
   // covers are fetched ahead, so the reel never rolls through empty frames
   useEffect(() => {
@@ -189,7 +221,7 @@ export function Picker() {
     if (pickerOpen) roll();
     else { anim.current?.cancel(); setReel(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pickerOpen, pool, len, installedOnly, among]);
+  }, [pickerOpen, pool, len, installedOnly, among, tags.join('|'), allTags, cats.join('|')]);
 
   const rolling = !!reel;
   const others = order.slice(1, 5);
@@ -219,7 +251,7 @@ export function Picker() {
   const hasAny = rolling || !!pick;
 
   return (
-    <Modal open={pickerOpen} onClose={closePicker} label={tr('Ne oynasam?')} size="xl" ambient={rolling ? null : ambient} className="picker2" bare>
+    <Modal open={pickerOpen} onClose={closePicker} label={tr('Ne oynasam?')} size="xl" ambient={rolling ? null : ambient} className={`picker2 ${panel ? 'has-panel' : ''}`} bare>
       <div className="p2-top">
         <div>
           <h2 className="p2-heading">{tr('Ne oynasam?')}</h2>
@@ -285,12 +317,57 @@ export function Picker() {
         <div className="p2-empty">
           <p>{tr('Bu seçimlere uyan oyun yok.')}</p>
           {len !== 'any' && <p className="small">{tr('Süre tahmini Steam etiketlerinden geliyor; etiketi olmayan oyunlar yalnızca “Fark etmez”de çıkar.')}</p>}
-          <button className="btn" onClick={() => { setPool('all'); setLen('any'); setInstalledOnly(false); }}>{tr('Seçimleri sıfırla')}</button>
+          <button className="btn" onClick={() => { setPool('all'); setLen('any'); setInstalledOnly(false); setTags([]); setCats([]); }}>{tr('Seçimleri sıfırla')}</button>
+        </div>
+      )}
+
+      {panel && (
+        <div className="p2-panel">
+          <div className="p2-group">
+            <div className="p2-group-head">
+              <span className="sub-label">{tr('Türler')}</span>
+              {tags.length > 1 && (
+                <div className="segmented segmented-text p2-mode" role="group" aria-label={tr('Birden çok tür')}>
+                  <button aria-pressed={!allTags} onClick={() => setAllTags(false)}>{tr('Biri yeter')}</button>
+                  <button aria-pressed={allTags} onClick={() => setAllTags(true)}>{tr('Hepsi olsun')}</button>
+                </div>
+              )}
+              <label className="p2-tagsearch"><Search size={13} strokeWidth={1.8} /><input value={tagQ} onChange={(e) => setTagQ(e.target.value)} placeholder={tr('Tür ara')} aria-label={tr('Tür ara')} /></label>
+              {tags.length > 0 && <button className="link" onClick={() => setTags([])}>{tr('Temizle')}</button>}
+            </div>
+            <div className="p2-chips">
+              {tags.filter((t) => !genreCounts.some(([x]) => x === t)).map((t) => <button key={t} aria-pressed onClick={() => setTags(tags.filter((x) => x !== t))}>{t} <b>0</b></button>)}
+              {genreCounts
+                .filter(([t]) => !tagQ.trim() || t.toLocaleLowerCase(locale).includes(tagQ.trim().toLocaleLowerCase(locale)))
+                .slice(0, tagMore || tagQ.trim() ? 400 : 28)
+                .map(([t, n]) => (
+                  <button key={t} aria-pressed={tags.includes(t)} onClick={() => setTags(tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t])}>{t} <b className="num">{n}</b></button>
+                ))}
+              {!tagMore && !tagQ.trim() && genreCounts.length > 28 && <button className="p2-more" onClick={() => setTagMore(true)}>{tr('{0} tür daha', genreCounts.length - 28)}</button>}
+              {genreCounts.length === 0 && <span className="muted small">{tr('Bu oyunların tür bilgisi yok.')}</span>}
+            </div>
+          </div>
+          {catCounts.length > 0 && (
+            <div className="p2-group">
+              <div className="p2-group-head">
+                <span className="sub-label">{tr('Kategoriler')}</span>
+                {cats.length > 0 && <button className="link" onClick={() => setCats([])}>{tr('Temizle')}</button>}
+              </div>
+              <div className="p2-chips">
+                {catCounts.map((c) => (
+                  <button key={c.id} aria-pressed={cats.includes(c.id)} onClick={() => setCats(cats.includes(c.id) ? cats.filter((x) => x !== c.id) : [...cats, c.id])}>{c.id} <b className="num">{c.n}</b></button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       <div className="p2-foot">
         <div className="p2-filters">
+          <button className={`btn btn-sm p2-filter-btn ${panel ? 'is-on' : ''}`} aria-expanded={panel} onClick={() => setPanel((v) => !v)}>
+            <SlidersHorizontal size={14} strokeWidth={1.8} /> {tr('Tür ve kategori')}{nPicked > 0 && <b className="num">{nPicked}</b>}
+          </button>
           <div className="segmented segmented-text" role="group" aria-label={tr('Hangi oyunlardan')}>
             {POOLS.map((p) => <button key={p.id} aria-pressed={pool === p.id} onClick={() => setPool(p.id)}>{p.label}</button>)}
           </div>

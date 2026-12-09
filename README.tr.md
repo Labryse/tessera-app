@@ -10,13 +10,13 @@ Steam, Epic, GOG, Xbox, Battle.net, EA ve Ubisoft oyunlarını ve retro ROM'lar�
 
 ## Kütüphane
 
-Bütün mağazalardaki oyunların tek listede görünür. Aynı oyun iki mağazada varsa tek kart olur ve süreler toplanır. Türe, etikete, süreye, puana ya da Steam Deck desteğine göre filtreleyebilir, filtrelerden otomatik dolan kategoriler kurabilir ya da Steam’de oluşturduğun koleksiyonları olduğu gibi alabilirsin. "Ne oynasam?" kararsız kaldığında bütün kütüphaneden ya da bulunduğun kategoriden bir oyun seçer.
+Bütün mağazalardaki oyunların tek listede görünür. Aynı oyun iki mağazada varsa tek kart olur ve süreler toplanır. Türe, etikete, süreye, puana ya da Steam Deck desteğine göre filtreleyebilir, filtrelerden otomatik dolan kategoriler kurabilir ya da Steam’de oluşturduğun koleksiyonları olduğu gibi alabilirsin. "Ne oynasam?" kararsız kaldığında bütün kütüphaneden ya da bulunduğun kategoriden bir oyun seçer; önce bir ya da birden çok tür ve kategori seçerek daraltabilirsin.
 
 ## Oyun sayfası
 
 ![Oyun sayfası](docs/screenshots/tr/game.webp)
 
-Oyunun bilgileri, ekran görüntüleri, başarımları, oturumların ve notların tek sayfada durur. Mağaza fiyatları yan yana görünür, Fiyat ara bu haftanın en çok satan ve en çok oynanan, sende olmayan oyunlarıyla açılır, mağazaya ve indirime göre süzülebilir; istek listendeki oyun indirime girince Windows bildirimi gelir.
+Oyunun bilgileri, ekran görüntüleri, başarımları, oturumların ve notların tek sayfada durur. Sayfanın altında, türlerine göre seçilmiş ve ne kadar sevildiğine göre sıralanmış yirmi kadar benzer oyun durur. Mağaza fiyatları yan yana görünür. Oyun ara; oynadığın ve yüksek puan verdiğin oyunlardan çıkan önerilerle, bu haftanın en çok satanlarıyla, popüler kategorilerle ve bütün Steam etiketleriyle açılır. Birden çok tür seçip çok satana, en beğenilene, yükselene ya da yeniye göre sıralayabilirsin. İstek listendeki oyun indirime girince Windows bildirimi gelir.
 
 ## İstatistikler
 
@@ -40,7 +40,7 @@ Televizyon ve kumanda için tam ekran mod. F11 ile ya da kumandadaki Start veya 
 
 ![Tema stüdyosu](docs/screenshots/tr/theme-studio.webp)
 
-Hazır temaların yanında kendi temanı yapabilirsin: renkler, yazı tipleri, köşeler, arka plan resmi, menünün yeri, oyun listesi sütunu, hangi parçaların görüneceği, hatta menüdeki yazılar. Değişiklikler uygulamanın üstünde anında görünür. Temalar kod olarak kopyalanıp paylaşılabilir.
+Beş özel tema renkten öteye geçip bütün uygulamayı değiştirir: 8-bit konsol gibi Pixel, teknik çizim gibi Blueprint, çizgili kâğıda el yazısı Defter, 90lar masaüstü Klasik ve siyah lake ile altın Deco. Hazır temaların yanında kendi temanı yapabilirsin: renkler, yazı tipleri, köşeler, arka plan resmi, menünün yeri, oyun listesi sütunu, hangi parçaların görüneceği, hatta menüdeki yazılar. Değişiklikler uygulamanın üstünde anında görünür. Temalar kod olarak kopyalanıp paylaşılabilir.
 
 ## Gizlilik
 

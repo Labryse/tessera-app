@@ -42,6 +42,11 @@ const PREVIEW: Record<ThemeId, { ground: string; surface: string; raised: string
   aero: { ground: '#9fd6f7', surface: 'rgba(255,255,255,0.75)', raised: '#d6ecfb', text: '#0f2a40', accent: '#0a84d6', radius: 10, edge: 'rgba(255,255,255,0.95)',
     bg: 'radial-gradient(80% 40% at 20% 110%, rgba(120,210,90,0.7), transparent 70%), linear-gradient(180deg, #5bb4ee, #dff1fb)' },
   press: { ground: '#e9e3d6', surface: '#faf8f2', raised: '#efeadf', text: '#121110', accent: '#c8102e', radius: 0, edge: '#1b1916' },
+  pixel: { ground: '#0f0f1b', surface: '#1a1c2c', raised: '#333c57', text: '#f4f4f4', accent: '#ffcd75', radius: 0, edge: '#000000' },
+  blueprint: { ground: '#0b3563', surface: '#0f4377', raised: '#1a5f9f', text: '#f2f7ff', accent: '#ffe07a', radius: 0, edge: '#c4d8ee', bg: 'linear-gradient(rgba(255,255,255,.14) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, rgba(255,255,255,.14) 1px, transparent 1px) 0 0 / 8px 8px, #0b3563' },
+  notebook: { ground: '#c9b48f', surface: '#fdfbf3', raised: '#f4eedd', text: '#1f2a44', accent: '#2f5fd0', radius: 3 },
+  classic: { ground: '#008080', surface: '#c0c0c0', raised: '#ffffff', text: '#000080', accent: '#000080', radius: 0, edge: '#808080' },
+  deco: { ground: '#0a0a0c', surface: '#111114', raised: '#242226', text: '#f1e8d4', accent: '#d4af37', radius: 0, edge: '#8a6d22' },
 };
 
 function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
@@ -110,13 +115,16 @@ function Appearance() {
   const theme = active ? null : base;
   return (
     <div className="settings-stack">
-      <div className="theme-grid" role="radiogroup" aria-label={tr('Tema')}>
-        {THEMES.map((t, i) => {
+      {[false, true].map((special) => (
+      <div key={String(special)} className="theme-set">
+      {special && <div className="shop-section-head"><span className="sub-label">{tr('Özel temalar')}</span></div>}
+      <div className={`theme-grid ${special ? 'theme-grid-special' : ''}`} role="radiogroup" aria-label={special ? tr('Özel temalar') : tr('Tema')}>
+        {THEMES.filter((t) => !!t.special === special).map((t, i) => {
           const p = PREVIEW[t.id];
           return (
             <button key={t.id} role="radio" aria-checked={theme === t.id} className={`theme-card ${theme === t.id ? 'is-on' : ''}`}
               onClick={() => { setCustom(null); setTheme(t.id); }} style={{ '--i': i } as CSSProperties}>
-              <span className="theme-mini" style={{ background: p.bg ?? p.ground }} aria-hidden="true">
+              <span className={`theme-mini theme-mini-${t.id}`} style={{ background: p.bg ?? p.ground }} aria-hidden="true">
                 <span className="theme-mini-side">
                   <span style={{ background: p.text, opacity: 0.8, width: '60%' }} />
                   <span style={{ background: p.raised }} />
@@ -138,6 +146,8 @@ function Appearance() {
           );
         })}
       </div>
+      </div>
+      ))}
       <CustomThemes />
       <div className="set-group">
         <Choice<Lang> label={tr('Dil')} value={lang} options={LANGS.map((l) => ({ id: l.id, label: l.name }))} onChange={(v) => { if (v !== lang) void setLang(v, 'settings:appearance'); }} />

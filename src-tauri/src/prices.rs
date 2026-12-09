@@ -357,6 +357,13 @@ async fn steam_chart(st: &AppState, which: &str) -> Vec<(u32, Option<String>)> {
         .collect()
 }
 
+/// a chart entry's art: the store's own asset paths, the old fixed ones when the store said nothing
+fn steam_art(it: Option<&Value>, a: u32) -> Value {
+    let header = it.and_then(|it| crate::discover::asset(it, "header")).unwrap_or_else(|| format!("{STEAM_CDN}/{a}/header.jpg"));
+    let wide = it.and_then(|it| crate::discover::asset(it, "main_capsule")).unwrap_or_else(|| header.clone());
+    json!({ "banner": wide, "small": header, "boxart": it.and_then(|it| crate::discover::asset(it, "library_capsule")) })
+}
+
 /// names of Steam apps, from the store's public item list
 async fn steam_names(st: &AppState, ids: &[u32]) -> HashMap<u32, String> {
     let mut out = HashMap::new();
@@ -397,7 +404,8 @@ async fn gog_chart(st: &AppState) -> Vec<(String, Option<String>)> {
 /// played, then GOG's best sellers, with IsThereAnyDeal's most followed filling in.
 /// One list in that order, each game once: [{gid, title, type, appid?, art?, from}]
 pub async fn charts(st: &AppState) -> Result<Vec<Value>, String> {
-    let ck = "charts:week";
+    // v2: the art comes from each app's real asset paths (new games have no plain header.jpg)
+    let ck = "charts:week:v2";
     if let Some(Value::Array(a)) = db::cache_get(&st.db.lock().unwrap(), ck, CHARTS_FRESH) {
         if !a.is_empty() {
             return Ok(a);
@@ -414,7 +422,7 @@ pub async fn charts(st: &AppState) -> Result<Vec<Value>, String> {
     }
     let ids: Vec<u32> = apps.iter().map(|(a, _, _)| *a).collect();
     let nameless: Vec<u32> = apps.iter().filter(|(_, n, _)| n.is_none()).map(|(a, _, _)| *a).collect();
-    let (gids, names) = tokio::join!(gids_by_appid(st, &ids), steam_names(st, &nameless));
+    let (gids, names, store) = tokio::join!(gids_by_appid(st, &ids), steam_names(st, &nameless), crate::discover::items(st, &ids));
     let gids = gids.unwrap_or_default();
     let mut out: Vec<Value> = vec![];
     let mut seen = std::collections::HashSet::new();
@@ -424,7 +432,7 @@ pub async fn charts(st: &AppState) -> Result<Vec<Value>, String> {
         if seen.insert(g.clone()) {
             out.push(json!({
                 "gid": g, "title": title, "type": "game", "mature": false, "appid": a, "from": from,
-                "art": { "banner": format!("{STEAM_CDN}/{a}/header.jpg"), "small": format!("{STEAM_CDN}/{a}/header.jpg"), "boxart": null },
+                "art": steam_art(store.get(a), *a),
             }));
         }
     }

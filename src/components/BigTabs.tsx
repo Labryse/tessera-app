@@ -25,7 +25,7 @@ const ic = { size: 18, strokeWidth: 1.8 } as const;
 export const TABS: { id: TabId; label: string; icon: ReactNode }[] = [
   { id: 'library', label: tr('Kütüphane'), icon: <LibraryBig {...ic} /> },
   { id: 'wishlist', label: tr('İstek listesi'), icon: <Heart {...ic} /> },
-  { id: 'shop', label: tr('Fiyat ara'), icon: <Tag {...ic} /> },
+  { id: 'shop', label: tr('Oyun ara'), icon: <Tag {...ic} /> },
   { id: 'news', label: tr('Güncellemeler'), icon: <Newspaper {...ic} /> },
   { id: 'friends', label: tr('Arkadaşlar'), icon: <Users {...ic} /> },
   { id: 'stats', label: tr('İstatistikler'), icon: <BarChart3 {...ic} /> },

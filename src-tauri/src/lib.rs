@@ -1,4 +1,5 @@
 mod db;
+mod discover;
 mod errors;
 mod extras;
 mod friends;
@@ -987,6 +988,40 @@ fn track_target(st: State<AppState>, gid: String, target: Option<f64>) -> Res<Va
 }
 
 #[tauri::command]
+async fn discover_similar(st: State<'_, AppState>, appid: Option<u32>, tags: Vec<String>, owned: Vec<u32>) -> Res<Value> {
+    Ok(discover::similar(&st, appid, tags, owned, 20).await)
+}
+
+#[tauri::command]
+async fn discover_for_you(st: State<'_, AppState>, played: Vec<(u32, f64)>, owned: Vec<u32>) -> Res<Value> {
+    Ok(discover::for_you(&st, played, owned).await)
+}
+
+#[tauri::command]
+async fn discover_browse(st: State<'_, AppState>, tags: Vec<u32>, sort: String, owned: Vec<u32>) -> Res<Value> {
+    Ok(discover::browse(&st, tags, &sort, owned).await)
+}
+
+#[tauri::command]
+async fn discover_categories(st: State<'_, AppState>) -> Res<Value> {
+    Ok(discover::categories(&st).await)
+}
+
+#[tauri::command]
+async fn discover_tags(st: State<'_, AppState>) -> Res<Value> {
+    Ok(discover::all_tags(&st).await)
+}
+
+/// the price page of a Steam app, when IsThereAnyDeal knows it
+#[tauri::command]
+async fn shop_gid_for_app(st: State<'_, AppState>, appid: u32) -> Res<Option<String>> {
+    if prices::key().is_none() {
+        return Ok(None);
+    }
+    Ok(prices::gids_by_appid(&st, &[appid]).await?.remove(&appid))
+}
+
+#[tauri::command]
 async fn shop_art(st: State<'_, AppState>, gids: Vec<String>) -> Res<Value> {
     Ok(json!(prices::art_many(&st, &gids).await?))
 }
@@ -1437,6 +1472,12 @@ pub fn run() {
             xbox_status,
             xbox_set_key,
             shop_art,
+            discover_similar,
+            discover_for_you,
+            discover_browse,
+            discover_categories,
+            discover_tags,
+            shop_gid_for_app,
             track_list,
             track_add,
             track_remove,

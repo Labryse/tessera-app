@@ -1,4 +1,5 @@
-// "Fiyat ara": any game, owned or not, by name, with its price in every store.
+// "Oyun ara": any game, owned or not, by name, with its price in every store; and
+// below the search, ways to find one (see Discover.tsx) and this week's charts.
 // The results show each game's cheapest price; a game opens its own page with
 // what it is (release, makers, reviews) and the full store list.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -8,6 +9,8 @@ import { api, type Deal, type GamePrices, type ShopHit, type ShopInfo } from '..
 import { cheapest, KeyAsk, money, PriceList, samplePrices, ShopMark } from './Stores';
 import { steamApp } from './News';
 import { FollowButton, TrackedShelf, useIsTracked } from './Track';
+import { DiscoverHome } from './Discover';
+import { Img } from './bits';
 import type { Game } from '../data/library';
 import { pct } from '../lib/format';
 
@@ -198,7 +201,7 @@ function ShopCard({ h, i, big = false, shop = null }: { h: ShopHit; i: number; b
   return (
     <button className={`shop-card ${big ? 'is-big' : ''}`} style={{ '--i': Math.min(i, 14) } as React.CSSProperties} onClick={() => go({ name: 'shop', gid: h.gid })}>
       <span className="shop-art">
-        {src ? <img src={src} alt="" loading="lazy" /> : <span className="shop-art-none">{h.title}</span>}
+        <Img srcs={[src, art.small, art.banner, art.boxart]} fallback={<span className="shop-art-none">{h.title}</span>} holder="fc-holder" />
         {(kind || mine) && (
           <span className="shop-tags">
             {kind && <span className="shop-kind">{kind}</span>}
@@ -313,10 +316,10 @@ function ShopSearch() {
           {backdrop.map((src, i) => <img key={src} src={src} alt="" style={{ '--i': i } as React.CSSProperties} />)}
         </div>
         <div className="shop-hero-body">
-          <h1>{tr('Fiyat ara')}</h1>
+          <h1>{tr('Oyun ara')}</h1>
           <label className="shop-search">
             <Search size={19} strokeWidth={1.8} />
-            <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Oyun ara')} aria-label={tr('Oyun adı')} />
+            <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Oyun adı ya da fiyatı merak ettiğin oyun')} aria-label={tr('Oyun adı')} />
             {busy && <span className="shop-busy" aria-label={tr('Aranıyor')}><i /><i /><i /></span>}
             {q && !busy && <button className="shop-clear" onClick={() => { setQ(''); input.current?.focus(); }} aria-label={tr('Aramayı temizle')}><X size={15} strokeWidth={1.8} /></button>}
           </label>
@@ -326,7 +329,7 @@ function ShopSearch() {
       {!hasKey && <div className="panel shop-empty"><KeyAsk onAdd={() => openSettings('accounts')} /></div>}
       {error && <div className="panel shop-empty"><p className="muted">{error}</p></div>}
 
-      {hasKey && (searching ? items.length > 0 : !!popular?.length) && <StoreFilter stores={stores} value={narrow} onChange={setNarrow} />}
+      {hasKey && searching && items.length > 0 && <StoreFilter stores={stores} value={narrow} onChange={setNarrow} />}
 
       {searching ? (
         <>
@@ -341,11 +344,13 @@ function ShopSearch() {
       ) : hasKey && (
         <>
         <TrackedShelf />
-        <section className="shop-popular" aria-label={tr('Popüler')}>
+        <DiscoverHome />
+        <section className="shop-popular" aria-label={tr('Bu hafta popüler')}>
           <div className="shop-section-head">
-            <h2 className="sc-title">{tr('Popüler')}</h2>
+            <h2 className="sc-title">{tr('Bu hafta popüler')}</h2>
             {shownPopular.length > 0 && <span className="muted small num">{tr('{0} oyun', shownPopular.length)}</span>}
           </div>
+          {!!popular?.length && <StoreFilter stores={stores} value={narrow} onChange={setNarrow} />}
           {!popular && <div className="shop-grid shop-feature">{Array.from({ length: 7 }, (_, i) => <span key={i} className={`shop-skel ${i === 0 ? 'is-big' : ''}`} />)}</div>}
           {narrowed && !!popular?.length && shownPopular.length === 0 && nothingHere}
           {popular && (
@@ -382,7 +387,7 @@ function ShopGame({ gid }: { gid: string }) {
 
   return (
     <div className="page shop-game">
-      <button className="btn btn-ghost shop-back" onClick={back}><ArrowLeft size={16} strokeWidth={1.8} /> {tr('Fiyat ara')}</button>
+      <button className="btn btn-ghost shop-back" onClick={back}><ArrowLeft size={16} strokeWidth={1.8} /> {tr('Oyun ara')}</button>
 
       <header className="shop-head">
         <div className="shop-head-art">{art ? <img src={art} alt="" /> : <span>{title}</span>}</div>

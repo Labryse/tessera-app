@@ -66,10 +66,10 @@ const readPrefs = (): Prefs => {
 
 export interface GameMenu { x: number; y: number; id: string }
 
-export type ThemeId = 'graphite' | 'linen' | 'sorbet' | 'synth' | 'bauhaus' | 'abyss' | 'ember' | 'phosphor' | 'aero' | 'press';
+export type ThemeId = 'graphite' | 'linen' | 'sorbet' | 'synth' | 'bauhaus' | 'abyss' | 'ember' | 'phosphor' | 'aero' | 'press' | 'pixel' | 'blueprint' | 'notebook' | 'classic' | 'deco';
 /** themes on a light ground */
-export const isLightTheme = (t: ThemeId) => t === 'linen' || t === 'sorbet' || t === 'bauhaus' || t === 'aero' || t === 'press';
-export const THEMES: { id: ThemeId; name: string; note: string; swatch: [string, string, string] }[] = [
+export const isLightTheme = (t: ThemeId) => t === 'linen' || t === 'sorbet' || t === 'bauhaus' || t === 'aero' || t === 'press' || t === 'notebook' || t === 'classic';
+export const THEMES: { id: ThemeId; name: string; note: string; swatch: [string, string, string]; special?: true }[] = [
   { id: 'graphite', name: tr('Graphite'), note: tr('Koyu, nötr'), swatch: ['#141414', '#2a2a2a', '#a9bdd1'] },
   { id: 'linen', name: tr('Linen'), note: tr('Açık, kâğıt'), swatch: ['#efeeeb', '#e2e0dc', '#3a6585'] },
   { id: 'sorbet', name: tr('Sorbet'), note: tr('Pastel, yumuşak'), swatch: ['#f6f0fb', '#ffd9e6', '#8455c4'] },
@@ -80,6 +80,11 @@ export const THEMES: { id: ThemeId; name: string; note: string; swatch: [string,
   { id: 'phosphor', name: tr('Phosphor'), note: tr('Yeşil ekran, terminal'), swatch: ['#050806', '#0d1a10', '#39ff7a'] },
   { id: 'aero', name: tr('Aero'), note: tr('Cam, gökyüzü'), swatch: ['#5bb4ee', '#ffffff', '#0a84d6'] },
   { id: 'press', name: tr('Press'), note: tr('Gazete, mürekkep'), swatch: ['#faf8f2', '#121110', '#c8102e'] },
+  { id: 'pixel', name: tr('Pixel'), note: tr('8-bit konsol'), swatch: ['#1a1c2c', '#38b764', '#ffcd75'], special: true },
+  { id: 'blueprint', name: tr('Blueprint'), note: tr('Teknik çizim'), swatch: ['#0b3563', '#f2f7ff', '#ffe07a'], special: true },
+  { id: 'notebook', name: tr('Defter'), note: tr('Elle yazılmış, çizgili kâğıt'), swatch: ['#fdfbf3', '#2f5fd0', '#ffe86b'], special: true },
+  { id: 'classic', name: tr('Klasik'), note: tr('90lar masaüstü'), swatch: ['#008080', '#c0c0c0', '#000080'], special: true },
+  { id: 'deco', name: tr('Deco'), note: tr('Siyah lake, altın'), swatch: ['#0a0a0c', '#1a191c', '#d4af37'], special: true },
 ];
 
 interface Store {

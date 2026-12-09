@@ -253,3 +253,125 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --sidebar: 236px;
 }
+/* ---------------------------------------------------------------- special themes: each one restyles the whole app */
+
+[data-theme='pixel'] {
+  color-scheme: dark;
+  --ground: #0f0f1b;
+  --surface: #1a1c2c;
+  --raised: #262b44;
+  --active: #333c57;
+  --border: #000000;
+  --rule: #333c57;
+  --control: #566c86;
+  --text: #f4f4f4;
+  --muted: #b5c7d6;
+  --faint: #94b0c2;
+  --accent: #ffcd75;
+  --accent-ink: #1a1c2c;
+  --accent-wash: #3b3a2e;
+  --primary: #f4f4f4;
+  --primary-ink: #1a1c2c;
+  --positive: #a7f070;
+  --negative: #ef7d57;
+  --cover-shade: rgba(0, 0, 0, 0.5);
+  --scrim: 15, 15, 27;
+  --dark: 1;
+}
+
+[data-theme='blueprint'] {
+  color-scheme: dark;
+  --ground: #0b3563;
+  --surface: #0f4377;
+  --raised: #134f8a;
+  --active: #1a5f9f;
+  --border: #6f9cc9;
+  --rule: #2f6aa6;
+  --control: #a9c8e8;
+  --text: #f2f7ff;
+  --muted: #c4d8ee;
+  --faint: #a3bfdd;
+  --accent: #ffe07a;
+  --accent-ink: #0b3563;
+  --accent-wash: #1c5891;
+  --primary: #f2f7ff;
+  --primary-ink: #0b3563;
+  --positive: #9ff0c4;
+  --negative: #ffb3a8;
+  --cover-shade: rgba(255, 255, 255, 0.35);
+  --scrim: 6, 30, 58;
+  --dark: 1;
+}
+
+[data-theme='notebook'] {
+  color-scheme: light;
+  --ground: #c9b48f;
+  --surface: #fdfbf3;
+  --raised: #f4eedd;
+  --active: #ebe2c8;
+  --border: #2a2f3d;
+  --rule: #c9d7ee;
+  --control: #4a5266;
+  --text: #1f2a44;
+  --muted: #45506a;
+  --faint: #626b80;
+  --accent: #2f5fd0;
+  --accent-ink: #ffffff;
+  --accent-wash: #fff1a0;
+  --primary: #1f2a44;
+  --primary-ink: #fdfbf3;
+  --positive: #2e7d4f;
+  --negative: #c8402e;
+  --cover-shade: rgba(31, 42, 68, 0.18);
+  --scrim: 60, 45, 20;
+  --dark: 0;
+}
+
+[data-theme='classic'] {
+  color-scheme: light;
+  --ground: #008080;
+  --surface: #c0c0c0;
+  --raised: #d4d0c8;
+  --active: #b8b8b8;
+  --border: #808080;
+  --rule: #a0a0a0;
+  --control: #404040;
+  --text: #000000;
+  --muted: #1e1e1e;
+  --faint: #3a3a3a;
+  --accent: #000080;
+  --accent-ink: #ffffff;
+  --accent-wash: #c9c9ea;
+  --primary: #000080;
+  --primary-ink: #ffffff;
+  --positive: #006400;
+  --negative: #a00000;
+  --cover-shade: rgba(0, 0, 0, 0.25);
+  --scrim: 0, 0, 0;
+  --dark: 0;
+}
+
+[data-theme='deco'] {
+  color-scheme: dark;
+  --ground: #0a0a0c;
+  --surface: #111114;
+  --raised: #1a191c;
+  --active: #242226;
+  --border: #3a3226;
+  --rule: #2a2520;
+  --control: #7a6640;
+  --text: #f1e8d4;
+  --muted: #cdbf9f;
+  --faint: #a8997b;
+  --accent: #d4af37;
+  --accent-ink: #0a0a0c;
+  --accent-wash: #2a2414;
+  --primary: #d4af37;
+  --primary-ink: #0a0a0c;
+  --positive: #9bc49b;
+  --negative: #d98b7a;
+  --cover-shade: rgba(212, 175, 55, 0.25);
+  --scrim: 5, 5, 6;
+  --dark: 1;
+}
+

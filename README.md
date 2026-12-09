@@ -10,13 +10,13 @@ An open source game library for Windows that brings your Steam, Epic, GOG, Xbox,
 
 ## Library
 
-Games from every store show up in one list. A game you own in two stores becomes a single card, with the play time added up. Filter by genre, tag, play time, score or Steam Deck support, and build categories that fill themselves from filters, or bring over the collections you made in Steam. When you can't decide what to play, Tessera picks a game for you, from the whole library or just the category you are in.
+Games from every store show up in one list. A game you own in two stores becomes a single card, with the play time added up. Filter by genre, tag, play time, score or Steam Deck support, and build categories that fill themselves from filters, or bring over the collections you made in Steam. When you can't decide what to play, Tessera picks a game for you, from the whole library or just the category you are in, and you can narrow it to one or more genres and categories first.
 
 ## Game page
 
 ![Game page](docs/screenshots/en/game.webp)
 
-A game's details, screenshots, achievements, your sessions and notes are on one page. Store prices sit side by side, price search opens on this week's best sellers and most played games you don't own and can be narrowed to one store or to games on sale, and when a game on your wishlist goes on sale you get a Windows notification.
+A game's details, screenshots, achievements, your sessions and notes are on one page. At the bottom of the page are about twenty games like it, picked from its genres and ranked by how well they are liked. Store prices sit side by side. Game search opens on picks drawn from the games you play and rate highly, this week's best sellers, popular categories and every Steam tag; pick several genres at once and sort by best sellers, best rated, trending or new. When a game on your wishlist goes on sale you get a Windows notification.
 
 ## Statistics
 
@@ -40,7 +40,7 @@ A full-screen mode for the TV and a controller. Open it with F11, or with Start 
 
 ![Theme studio](docs/screenshots/en/theme-studio.webp)
 
-Besides the ready-made themes you can make your own: colours, fonts, corners, a background picture, where the menu sits, a game list column, which parts are shown, even the words in the menu. Changes show on the app as you make them. Themes can be copied as code and shared.
+Five special themes go further than colour and change the whole app: Pixel, an 8-bit console; Blueprint, a technical drawing; Notebook, handwriting on ruled paper; Classic, a nineties desktop; and Deco, black lacquer and gold. Besides the ready-made themes you can make your own: colours, fonts, corners, a background picture, where the menu sits, a game list column, which parts are shown, even the words in the menu. Changes show on the app as you make them. Themes can be copied as code and shared.
 
 ## Privacy
 

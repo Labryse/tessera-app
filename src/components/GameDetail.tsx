@@ -8,6 +8,7 @@ import {
 } from '../data/library';
 import { sampleHue, tame } from '../lib/accent';
 import { Cover, Progress, RatingBar, StatusPicker, useCountUp } from './bits';
+import { SimilarGames } from './Discover';
 import { WeekBars } from './WeekBars';
 import { SavesTab } from './Saves';
 import { NewsTab, steamApp } from './News';
@@ -653,6 +654,7 @@ function Overview({ g, about, onTab }: { g: Game; about: string; onTab: (t: Tab)
         </aside>
       </div>
       {!played && playRow}
+      {!isSystem(g.platform) && <SimilarGames g={g} />}
     </div>
   );
 }

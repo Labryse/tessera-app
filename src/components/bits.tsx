@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import type { Game, Status } from '../data/library';
 import { HD_SYSTEMS, PLATFORMS, STATUSES, isSystem } from '../data/library';
@@ -86,31 +86,89 @@ export function Mark({ size = 22 }: { size?: number }) {
   );
 }
 
-/** cover art, or a typeset cover when no art was found */
-export function Cover({ game, className = '', style }: { game: Game; className?: string; style?: CSSProperties }) {
-  const [failed, setFailed] = useState(false);
-  const src = game.cover;
-  if (src && !failed) {
-    return (
-      <img
-        className={`cover-img ${isSystem(game.platform) ? 'is-box' : ''} ${HD_SYSTEMS.has(game.platform) ? 'is-hd' : ''} ${className}`}
-        src={src}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        style={style}
-        onError={() => setFailed(true)}
-      />
-    );
+/** the nearest box that scrolls, so "near the screen" is measured against what actually moves */
+function scroller(el: HTMLElement | null): Element | null {
+  for (let p = el?.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
   }
+  return null;
+}
+
+/** true once the element comes within a screen or so of view, and stays true.
+ *  (The browser's own lazy loading inside a scrolling box can wait until something
+ *  moves over the picture; this watches the box itself.) */
+function useNear<T extends HTMLElement>(eager: boolean) {
+  const ref = useRef<T>(null);
+  const [near, setNear] = useState(eager);
+  useEffect(() => {
+    if (near) return;
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); return; }
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } }, { root: scroller(el), rootMargin: '900px 400px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+  return { ref, near };
+}
+
+/**
+ * A picture that tries each address in turn and shows `fallback` when none loads.
+ * It loads when it nears the screen, and fades in once loaded, which also makes
+ * the window paint it (WebView2 can otherwise leave a loaded picture blank).
+ */
+export function Img({ srcs, className = '', alt = '', eager = false, fallback = null, style, holder = 'cover-holder' }: {
+  srcs: (string | null | undefined)[]; className?: string; alt?: string; eager?: boolean; fallback?: ReactNode; style?: CSSProperties; holder?: string;
+}) {
+  const list = srcs.filter((s): s is string => !!s);
+  const key = list.join('|');
+  const [st, setSt] = useState({ key, at: 0, loaded: false });
+  if (st.key !== key) setSt({ key, at: 0, loaded: false });
+  const { ref, near } = useNear<HTMLSpanElement>(eager);
+  const img = useRef<HTMLImageElement>(null);
+  const src = st.key === key ? list[st.at] : list[0];
+  // a picture already in the cache can finish before React listens
+  useEffect(() => {
+    const el = img.current;
+    if (el?.complete && el.naturalWidth > 0) setSt((s) => (s.loaded ? s : { ...s, loaded: true }));
+  }, [src, near]);
+  if (!src) return <>{fallback}</>;
+  if (!near) return <span ref={ref} className={holder} style={style} aria-hidden="true" />;
   return (
+    <img
+      ref={img}
+      key={src}
+      className={`${className} img-fade ${st.loaded ? 'is-loaded' : ''}`}
+      src={src}
+      alt={alt}
+      decoding="async"
+      style={style}
+      draggable={false}
+      onLoad={() => setSt((s) => ({ ...s, loaded: true }))}
+      onError={() => setSt((s) => ({ ...s, at: s.at + 1, loaded: false }))}
+    />
+  );
+}
+
+/** cover art, or a typeset cover when no art was found */
+export function Cover({ game, className = '', style, eager = false }: { game: Game; className?: string; style?: CSSProperties; eager?: boolean }) {
+  const fallback = (
     <div className={`cover-fallback ${className}`} style={style}>
-      {game.header && <img src={game.header} alt="" className="cover-fallback-art" loading="lazy" />}
+      {game.header && <Img srcs={[game.header]} className="cover-fallback-art" eager={eager} />}
       <div className="cover-fallback-text">
         <span className="cover-fallback-title">{game.title}</span>
         <span className="cover-fallback-meta">{game.developer}</span>
       </div>
     </div>
+  );
+  return (
+    <Img
+      srcs={[game.cover]}
+      className={`cover-img ${isSystem(game.platform) ? 'is-box' : ''} ${HD_SYSTEMS.has(game.platform) ? 'is-hd' : ''} ${className}`}
+      style={style}
+      eager={eager}
+      fallback={fallback}
+    />
   );
 }
 

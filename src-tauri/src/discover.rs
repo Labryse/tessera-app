@@ -8,7 +8,6 @@ use crate::{db, AppState};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 
-const COUNTRY: &str = "TR";
 const CDN: &str = "https://shared.akamai.steamstatic.com/store_item_assets/";
 const ITEM_FRESH: i64 = 7 * 86400;
 const QUERY_FRESH: i64 = 86400;
@@ -43,7 +42,7 @@ async fn steam(st: &AppState, service: &str, input: &Value) -> Option<Value> {
 }
 
 fn context() -> Value {
-    json!({ "language": crate::steam_lang(), "country_code": COUNTRY })
+    json!({ "language": crate::steam_lang(), "country_code": crate::country() })
 }
 
 fn data_request() -> Value {
@@ -89,7 +88,7 @@ pub async fn items(st: &AppState, ids: &[u32]) -> HashMap<u32, Value> {
     {
         let c = st.db.lock().unwrap();
         for &a in ids {
-            match db::cache_get(&c, &format!("steam:item:{a}"), ITEM_FRESH) {
+            match db::cache_get(&c, &format!("steam:item:{}:{a}", crate::country()), ITEM_FRESH) {
                 Some(v) => { out.insert(a, v); }
                 None => ask.push(a),
             }
@@ -101,7 +100,7 @@ pub async fn items(st: &AppState, ids: &[u32]) -> HashMap<u32, Value> {
         let c = st.db.lock().unwrap();
         for it in r["store_items"].as_array().into_iter().flatten() {
             let Some(a) = it["appid"].as_u64().map(|a| a as u32) else { continue };
-            let _ = db::cache_put(&c, &format!("steam:item:{a}"), it);
+            let _ = db::cache_put(&c, &format!("steam:item:{}:{a}", crate::country()), it);
             out.insert(a, it.clone());
         }
     }
@@ -111,7 +110,7 @@ pub async fn items(st: &AppState, ids: &[u32]) -> HashMap<u32, Value> {
 fn query_key(tagids: &[u32], sort: u32, count: u32) -> String {
     let mut ids = tagids.to_vec();
     ids.sort_unstable();
-    format!("steam:query:{}:{sort}:{count}:{}", ids.iter().map(u32::to_string).collect::<Vec<_>>().join(","), crate::steam_lang())
+    format!("steam:query:{}:{sort}:{count}:{}", ids.iter().map(u32::to_string).collect::<Vec<_>>().join(","), crate::country())
 }
 
 /// one store query over the network (no cache): games carrying all of these tags
@@ -162,7 +161,7 @@ fn store(st: &AppState, key: &str, list: &[Value]) {
         let _ = db::cache_put(&c, &key, &Value::Array(list.clone()));
         for it in &list {
             if let Some(a) = it["appid"].as_u64() {
-                let _ = db::cache_put(&c, &format!("steam:item:{a}"), it);
+                let _ = db::cache_put(&c, &format!("steam:item:{}:{a}", crate::country()), it);
             }
         }
     }
@@ -218,7 +217,12 @@ fn card(it: &Value, names: &HashMap<u32, String>, why: Option<&str>) -> Option<V
     let price = if it["is_free"].as_bool() == Some(true) {
         json!({ "free": true })
     } else if p.is_object() {
-        json!({ "final": p["formatted_final_price"], "original": p["formatted_original_price"], "cut": p["discount_pct"].as_i64().unwrap_or(0) })
+        json!({
+            "final": p["formatted_final_price"], "original": p["formatted_original_price"], "cut": p["discount_pct"].as_i64().unwrap_or(0),
+            "cents": p["final_price_in_cents"].as_str().and_then(|s| s.parse::<i64>().ok()).or(p["final_price_in_cents"].as_i64()),
+            "originalCents": p["original_price_in_cents"].as_str().and_then(|s| s.parse::<i64>().ok()).or(p["original_price_in_cents"].as_i64()),
+            "currency": crate::fx::guess(p["formatted_final_price"].as_str().unwrap_or("")),
+        })
     } else {
         Value::Null
     };

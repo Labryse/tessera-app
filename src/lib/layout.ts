@@ -104,8 +104,8 @@ const FEATURE_SEL = new Map(FEATURES.flatMap((g) => g.items.map((f) => [f.id, f.
 /** the main menu entries, in their usual order */
 export const MENU: { id: string; label: string }[] = [
   { id: 'all', label: t('Tüm oyunlar') }, { id: 'installed', label: t('Yüklü') }, { id: 'favorites', label: t('Favoriler') },
-  { id: 'stats', label: t('İstatistikler') }, { id: 'disk', label: t('Disk alanı') }, { id: 'news', label: t('Güncellemeler') }, { id: 'wishlist', label: t('İstek listesi') },
-  { id: 'shop', label: t('Fiyat ara') }, { id: 'friends', label: t('Arkadaşlar') },
+  { id: 'stats', label: t('İstatistikler') }, { id: 'disk', label: t('Disk alanı') }, { id: 'news', label: t('Güncellemeler') },
+  { id: 'shop', label: t('Mağaza') }, { id: 'friends', label: t('Arkadaşlar') },
 ];
 /** the blocks of the menu column, in their usual order */
 export const SECTIONS: { id: string; label: string }[] = [

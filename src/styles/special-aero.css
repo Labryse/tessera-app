@@ -225,7 +225,7 @@ html[data-theme='aero'] {
 [data-theme='aero'] .tile-title { color: #0b3150; }
 
 /* ---------------------------------------------------------------- windows that float */
-[data-theme='aero'] .modal, [data-theme='aero'] .palette, [data-theme='aero'] .ctx-menu {
+[data-theme='aero'] .modal, [data-theme='aero'] .palette, [data-theme='aero'] .ctx-menu, [data-theme='aero'] .bell-panel {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(236, 248, 255, 0.82));
   backdrop-filter: blur(26px) saturate(1.5);
   border: 1px solid #fff;

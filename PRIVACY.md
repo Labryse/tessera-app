@@ -13,6 +13,7 @@ These requests carry no account details. The services see your IP address, as wi
 | Epic Games Store (`store-site-backend-static.ak.epicgames.com`) | This week's free Epic games, every six hours while Tessera runs | Nothing beyond the request itself |
 | Wikipedia and Wikidata | Details for games that are not on Steam | Game names |
 | IsThereAnyDeal (`api.isthereanydeal.com`) | Store prices on a game's page and for your wishlist | Game identifiers and the region |
+| Frankfurter (`api.frankfurter.dev`) | The European Central Bank's exchange rates, so prices can be shown in lira when Tessera is in Turkish; at most twice a day | Nothing beyond the request itself |
 | libretro database on GitHub (`raw.githubusercontent.com`) | Recognising ROM files, only after you add a ROM folder | Nothing beyond the request itself |
 
 ## Connections only after you link an account

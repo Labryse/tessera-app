@@ -2,7 +2,8 @@ import { flushSync } from 'react-dom';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { COLLECTIONS, GAMES, type Game, type PlatformId } from './data/library';
 import { foldCopies } from './lib/copies';
-import { api, fromRow, isDesktop, userData, type AccountRow, type LiveSession, type SessionEvent, type PresenceEvent, type WishData } from './lib/backend';
+import { api, fromRow, isDesktop, userData, type AccountRow, type LiveSession, type SessionEvent, type PresenceEvent, type WishData, type Note } from './lib/backend';
+import { setRates } from './lib/money';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { duration } from './lib/format';
@@ -132,6 +133,16 @@ interface Store {
   wishlist: WishData | null;
   /** asks Steam again (at most every six hours unless forced) and tells what went on sale */
   refreshWishlist: (force?: boolean) => Promise<void>;
+  /** the bell: sales, releases, cheaper wishes and free games, newest first */
+  inbox: Note[];
+  /** ticks one note off (all of them without an id) */
+  readNote: (id?: number) => void;
+  unreadNote: (id: number) => void;
+  /** hides the notes already ticked off */
+  clearNotes: () => void;
+  reloadInbox: () => void;
+  /** bumps when the exchange rates arrive, so prices are drawn again */
+  fxAt: number;
   /** games running right now (the tracker's view) */
   playing: LiveSession[];
   trackAll: boolean;
@@ -153,6 +164,18 @@ interface Store {
 const Ctx = createContext<Store | null>(null);
 
 // SAMPLE: a wishlist for the browser demo (made-up prices)
+// SAMPLE: the browser demo's bell
+function sampleInbox(): Note[] {
+  const now = Math.round(Date.now() / 1000);
+  const pick = (id: number) => `/media/${id}/header.jpg`;
+  return [
+    { id: 4, kind: 'sale', name: tr('Aniimo'), art: pick(4126040), at: now - 25 * 60, read: false, data: { appid: 4126040, discount: 50, price: 1499, original: 2999, cents: true, currency: 'USD', ends: now + 5 * 86400 } },
+    { id: 3, kind: 'free', name: 'Ori and the Will of the Wisps', art: pick(1057090), at: now - 3 * 3600, read: false, data: { store: 'epic', url: 'https://store.epicgames.com/', ends: now + 6 * 86400 } },
+    { id: 2, kind: 'cheaper', name: tr('Hades II'), art: pick(1145350), at: now - 26 * 3600, read: true, data: { gid: 'sample', price: 22.49, regular: 29.99, discount: 25, currency: 'USD', shop: 'GOG', shopId: 35 } },
+    { id: 1, kind: 'released', name: 'Black Desert', art: pick(582660), at: now - 4 * 86400, read: true, data: { appid: 582660 } },
+  ];
+}
+
 function sampleWishlist(): WishData {
   const now = Math.round(Date.now() / 1000);
   const base = { cover: null, comingSoonText: null, free: false, original: null, formattedOriginal: null, discountEnds: null, reviewCount: 1200, lowest: null, lowestFormatted: null };
@@ -463,6 +486,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     wishChecked.current = Date.now();
     const r = await api.wishlistRefresh();
     setWishlist(r);
+    api.inboxList().then(setInbox).catch(() => {});
     const sale = r.changes.filter((c) => c.kind === 'sale');
     const out = r.changes.filter((c) => c.kind === 'released');
     if (sale.length) notify(sale.length === 1 ? tr('İstek listende: {0} %{1} indirimde', sale[0].name, sale[0].discount) : tr('İstek listende {0} oyun indirime girdi', sale.length));
@@ -482,6 +506,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const t = window.setTimeout(() => { api.takeStartupNote().then((n) => { if (n) notify(n); }).catch(() => {}); }, 3500);
     return () => window.clearTimeout(t);
   }, [notify]);
+  // the bell's notes, and the dollar rates prices are shown with
+  const [inbox, setInbox] = useState<Note[]>(() => (isDesktop ? [] : sampleInbox()));
+  const [fxAt, setFxAt] = useState(0);
+  const reloadInbox = useCallback(() => { if (isDesktop) api.inboxList().then(setInbox).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!isDesktop) { setRates({ rates: { TRY: 51.1, EUR: 0.92 } }); setFxAt(Date.now()); return; }
+    reloadInbox();
+    api.fxRates(false).then((r) => { setRates(r); setFxAt(Date.now()); })
+      .then(() => api.fxRates(true)).then((r) => { setRates(r); setFxAt(Date.now()); }).catch(() => {});
+    const off = listen<Note[]>('inbox', ({ payload }) => { if (Array.isArray(payload)) setInbox(payload); });
+    return () => { void off.then((f) => f()); };
+  }, [reloadInbox]);
+  const readNote = useCallback((id?: number) => {
+    setInbox((l) => l.map((n) => (id == null || n.id === id ? { ...n, read: true } : n)));
+    if (isDesktop) api.inboxRead(id).then(setInbox).catch(() => {});
+  }, []);
+  const unreadNote = useCallback((id: number) => {
+    setInbox((l) => l.map((n) => (n.id === id ? { ...n, read: false } : n)));
+    if (isDesktop) api.inboxUnread(id).then(setInbox).catch(() => {});
+  }, []);
+  const clearNotes = useCallback(() => {
+    setInbox((l) => l.filter((n) => !n.read));
+    if (isDesktop) api.inboxClear().then(setInbox).catch(() => {});
+  }, []);
   // the saved list right away; a fresh look once the library has settled
   useEffect(() => {
     if (!isDesktop) return;
@@ -529,7 +577,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     settings, openSettings, closeSettings, prefs, setPref,
     menu, openMenu: setMenu, closeMenu: () => setMenu(null),
     splashKey, replaySplash: () => setSplashKey((k) => k + 1), big, setBig,
-    playing, trackAll, setTrackAll, wishlist, refreshWishlist,
+    playing, trackAll, setTrackAll, wishlist, refreshWishlist, inbox, readNote, unreadNote, clearNotes, reloadInbox, fxAt,
     scanOpen, setScanOpen, addOpen, setAddOpen, matchFor, setMatchFor,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

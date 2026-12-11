@@ -5,6 +5,7 @@ import { listen } from '@tauri-apps/api/event';
 import { Gift } from 'lucide-react';
 import { useStore } from '../store';
 import { api, isDesktop, type FreeGame } from '../lib/backend';
+import { openStore } from './Stores';
 import { monthShort } from '../lib/format';
 import { t as tr } from '../lib/i18n';
 
@@ -36,7 +37,7 @@ export function FreeShelf() {
   if (!items?.length) return null;
   const open = (g: FreeGame) => {
     if (!g.url) { notify(tr('{0}: mağaza sayfası masaüstü uygulamasında açılır', g.title)); return; }
-    api.openUrl(g.url).catch(() => {});
+    void openStore(g.url);
   };
   const list = [...items].sort((a, b) => Number(a.soon) - Number(b.soon));
   return (

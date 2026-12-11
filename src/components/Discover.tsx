@@ -3,9 +3,11 @@
 // every Steam tag). The data is the Steam store's; a card opens the game's price
 // page when IsThereAnyDeal knows it, its Steam page otherwise.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Bell, BellRing, ChevronDown, EyeOff, Search, Sparkles, X } from 'lucide-react';
+import { BookmarkCheck, BookmarkPlus, ChevronDown, EyeOff, Search, Sparkles, X } from 'lucide-react';
 import { useStore } from '../store';
 import { api, type FindCard, type FindCategory, type FindTag } from '../lib/backend';
+import { openStore } from './Stores';
+import { steamMoney } from '../lib/money';
 import { totalMinutes, type Game } from '../data/library';
 import { steamApp } from './News';
 import { Img } from './bits';
@@ -69,7 +71,7 @@ const sampleArt = (a: number) => {
 const sampleCards = (skip = 0, why: string | null = null): FindCard[] =>
   [...SAMPLE.slice(skip), ...SAMPLE.slice(0, skip)].map(([appid, title, tags, score, reviews]) => ({
     appid, title, art: sampleArt(appid), score, reviews, label: score >= 95 ? tr('Son Derece Olumlu') : tr('Çok Olumlu'), tags,
-    price: { final: `$${(9.99 + (appid % 50)).toFixed(2)}`, original: null, cut: appid % 3 === 0 ? 40 : 0 }, released: null, why,
+    price: { final: `$${(9.99 + (appid % 50)).toFixed(2)}`, original: null, cut: appid % 3 === 0 ? 40 : 0, cents: Math.round((9.99 + (appid % 50)) * 100), currency: 'USD' }, released: null, why,
   }));
 const SAMPLE_TAGS = ['Aksiyon RYO', 'Açık Dünya', 'Souls-like', 'Metroidvania', 'Aksiyon Roguelike', 'Roguelike Deste Oluşturma', 'Hayatta Kalma',
   'Korku', 'Şehir Kurma', 'Koloni Simülatörü', 'Otomasyon', 'Büyük Strateji', 'FPS', 'Dövüş', 'Yarış', 'Spor', 'Bulmaca', 'Platform', 'İç Isıtıcı', 'Görsel Roman'];
@@ -97,7 +99,7 @@ function useOpenCard() {
       const gid = await api.shopGidForApp(c.appid);
       if (gid) { go({ name: 'shop', gid }); return; }
     } catch { /* fall through to Steam */ }
-    api.openUrl(`https://store.steampowered.com/app/${c.appid}`).catch(() => {});
+    void openStore(`https://store.steampowered.com/app/${c.appid}`, c.appid);
   };
 }
 
@@ -108,8 +110,8 @@ function Price({ p }: { p: FindCard['price'] }) {
   return (
     <span className={`fc-price ${p.cut > 0 ? 'is-sale' : ''}`}>
       {p.cut > 0 && <span className="fc-cut num">−%{p.cut}</span>}
-      {p.cut > 0 && p.original && <s className="num">{p.original}</s>}
-      <b className="num">{p.final}</b>
+      {p.cut > 0 && p.original && <s className="num">{steamMoney(p.originalCents, p.currency, p.original)}</s>}
+      <b className="num">{steamMoney(p.cents, p.currency, p.final)}</b>
     </span>
   );
 }
@@ -132,10 +134,10 @@ function useCardActions() {
   const followed = (c: FindCard) => { const g = gids[c.appid]; return !!g && tracked.some((x) => x.gid === g); };
   const toggleFollow = async (c: FindCard) => {
     const g = await gidOf(c);
-    if (!g) { api.openUrl(`https://store.steampowered.com/app/${c.appid}`).catch(() => {}); return; }
+    if (!g) { void openStore(`https://store.steampowered.com/app/${c.appid}`, c.appid); return; }
     try {
-      if (tracked.some((x) => x.gid === g)) { await unfollow(g); notify(tr('Takip bırakıldı')); }
-      else { await follow(g, c.title, c.art.header); notify(tr('Takip ediliyor · ucuzlayınca haber verilecek')); }
+      if (tracked.some((x) => x.gid === g)) { await unfollow(g); notify(tr('İstek listesinden çıkarıldı')); }
+      else { await follow(g, c.title, c.art.header); notify(tr('İstek listene eklendi · ucuzlayınca zil çalacak')); }
     } catch (e) { notify(String(e)); }
   };
   return { dismiss, toggleFollow, followed, dismissed: prefs.dismissed };
@@ -165,8 +167,8 @@ export function FindCardView({ c, i, onOpen, acts }: { c: FindCard; i: number; o
       {card}
       <span className="fc-acts">
         <button className="fc-act" onClick={() => acts.dismiss(c)} title={tr('İlgilenmiyorum')} aria-label={tr('İlgilenmiyorum')}><EyeOff size={14} strokeWidth={2} /></button>
-        <button className={`fc-act ${on ? 'is-on' : ''}`} onClick={() => acts.toggleFollow(c)} title={on ? tr('Takibi bırak') : tr('Takip et')} aria-label={on ? tr('Takibi bırak') : tr('Takip et')}>
-          {on ? <BellRing size={14} strokeWidth={2} /> : <Bell size={14} strokeWidth={2} />}
+        <button className={`fc-act ${on ? 'is-on' : ''}`} onClick={() => acts.toggleFollow(c)} title={on ? tr('İstek listesinden çıkar') : tr('İstek listesine ekle')} aria-label={on ? tr('İstek listesinden çıkar') : tr('İstek listesine ekle')}>
+          {on ? <BookmarkCheck size={14} strokeWidth={2} /> : <BookmarkPlus size={14} strokeWidth={2} />}
         </button>
       </span>
     </div>

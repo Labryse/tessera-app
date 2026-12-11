@@ -3,6 +3,8 @@ mod discover;
 mod snapshots;
 mod playnite;
 mod freebies;
+mod fx;
+mod inbox;
 mod disk;
 mod errors;
 mod extras;
@@ -56,6 +58,10 @@ pub(crate) fn en() -> bool {
 /// one of two fixed texts, in the language in use
 pub(crate) fn l(tr: &'static str, english: &'static str) -> &'static str {
     if en() { english } else { tr }
+}
+/// the store region prices come from: Turkey in Turkish (shown in lira), the US in English
+pub(crate) fn country() -> &'static str {
+    l("TR", "US")
 }
 /// the language Steam answers in (store text, tags, achievements)
 pub(crate) fn steam_lang() -> &'static str {
@@ -1164,14 +1170,10 @@ async fn shop_game(st: State<'_, AppState>, gid: String) -> Res<Value> {
     Ok(json!({ "hasKey": true, "info": info, "prices": p }))
 }
 
-/// opens a store on a game: its app when installed, otherwise the page in the browser
+/// opens a store on a game: in its app when that app is installed and open, otherwise the page in the browser
 #[tauri::command]
 async fn store_open(st: State<'_, AppState>, shop: u32, url: String, gid: Option<String>, appid: Option<u32>) -> Res<&'static str> {
-    let app = match &gid {
-        Some(g) => prices::app_link(&st, shop, g, appid).await,
-        None if shop == prices::STEAM => appid.filter(|_| prices::apps()["61"] == json!(true)).map(|a| format!("steam://store/{a}")),
-        None => None,
-    };
+    let app = prices::app_link(&st, shop, &url, gid.as_deref(), appid).await;
     let (link, how) = match app {
         Some(a) => (a, "app"),
         None => (url, "web"),
@@ -1204,6 +1206,41 @@ fn wishlist_saved(st: State<AppState>) -> Value {
 #[tauri::command]
 async fn wishlist_refresh(st: State<'_, AppState>) -> Res<Value> {
     wishlist::refresh(&st).await
+}
+
+/// the bell's notes, newest first
+#[tauri::command]
+fn inbox_list(st: State<AppState>) -> Value {
+    inbox::list(&st.db.lock().unwrap())
+}
+
+/// ticks a note off (or all of them, without an id)
+#[tauri::command]
+fn inbox_read(st: State<AppState>, id: Option<i64>) -> Res<Value> {
+    let c = st.db.lock().unwrap();
+    inbox::read(&c, id).map_err(e)?;
+    Ok(inbox::list(&c))
+}
+
+#[tauri::command]
+fn inbox_unread(st: State<AppState>, id: i64) -> Res<Value> {
+    let c = st.db.lock().unwrap();
+    inbox::unread(&c, id).map_err(e)?;
+    Ok(inbox::list(&c))
+}
+
+/// hides the notes already ticked off
+#[tauri::command]
+fn inbox_clear(st: State<AppState>) -> Res<Value> {
+    let c = st.db.lock().unwrap();
+    inbox::clear_read(&c).map_err(e)?;
+    Ok(inbox::list(&c))
+}
+
+/// dollar rates for showing prices in the language's money (the saved ones at once with fresh: false)
+#[tauri::command]
+async fn fx_rates(st: State<'_, AppState>, fresh: bool) -> Res<Value> {
+    Ok(if fresh { fx::rates(&st).await } else { fx::cached(&st) })
 }
 
 /// opens a web page in the user's default browser (https only)
@@ -1511,6 +1548,7 @@ pub fn run() {
             }
             tracker::schema(&conn)?;
             retro::schema(&conn)?;
+            inbox::create(&conn)?;
             let track_all = db::setting(&conn, "trackAll").and_then(|v| v.as_bool()).unwrap_or(true);
             let http = reqwest::Client::builder()
                 .user_agent(concat!("Tessera/", env!("CARGO_PKG_VERSION")))
@@ -1636,6 +1674,11 @@ pub fn run() {
             shell_set,
             live_set,
             wishlist_refresh,
+            inbox_list,
+            inbox_read,
+            inbox_unread,
+            inbox_clear,
+            fx_rates,
             open_screenshots,
             profile_screenshots,
             steam_detect,

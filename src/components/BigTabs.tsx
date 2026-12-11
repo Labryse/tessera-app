@@ -2,7 +2,7 @@
 // opens a page with its buttons. The library has covers, the others wide art,
 // friends their avatars, stats big numbers. One browser drives them all.
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
-import { BarChart3, Bell, BellRing, Delete, ExternalLink, EyeOff, FolderOpen, Gamepad2, Gift, Heart, LibraryBig, MessageSquare, Newspaper, Play, Search, Store, Tag, Trash2, User, Users, Wrench } from 'lucide-react';
+import { BarChart3, BookmarkCheck, BookmarkPlus, Delete, ExternalLink, EyeOff, FolderOpen, Gamepad2, Gift, Heart, LibraryBig, MessageSquare, Newspaper, Play, Search, Store, Tag, Trash2, User, Users, Wrench } from 'lucide-react';
 import { useStore } from '../store';
 import { isSystem, lastPlayed, PLATFORMS, totalMinutes, type Game, type PlatformId } from '../data/library';
 import { ago, duration, gb, int, pct } from '../lib/format';
@@ -14,7 +14,8 @@ import { Glyph, type Handler } from './BigPicture';
 import { PriceTag, facts as wishFacts, heroArt, openSteam } from './Wishlist';
 import { useFeed } from './News';
 import { shopData } from './Shop';
-import { cheapest, money, openDeal } from './Stores';
+import { cheapest, money, openDeal, openStore } from './Stores';
+import { steamMoney } from '../lib/money';
 import { follow, unfollow, useTracked } from './Track';
 import { fetchFriends } from './Friends';
 import { steam, steamId } from './FriendMenu';
@@ -29,7 +30,7 @@ const ic = { size: 18, strokeWidth: 1.8 } as const;
 export const TABS: { id: TabId; label: string; icon: ReactNode }[] = [
   { id: 'library', label: tr('Kütüphane'), icon: <LibraryBig {...ic} /> },
   { id: 'wishlist', label: tr('İstek listesi'), icon: <Heart {...ic} /> },
-  { id: 'shop', label: tr('Oyun ara'), icon: <Tag {...ic} /> },
+  { id: 'shop', label: tr('Mağaza'), icon: <Tag {...ic} /> },
   { id: 'news', label: tr('Güncellemeler'), icon: <Newspaper {...ic} /> },
   { id: 'friends', label: tr('Arkadaşlar'), icon: <Users {...ic} /> },
   { id: 'stats', label: tr('İstatistikler'), icon: <BarChart3 {...ic} /> },
@@ -469,7 +470,7 @@ function ShopTab(p: TabProps) {
     const best = h.prices ? cheapest(h.prices.deals) : null;
     const art = h.art?.banner ?? h.art?.small ?? null;
     const isTracked = tracked.some((x) => x.gid === h.gid);
-    const fol = { label: isTracked ? tr('Takibi bırak') : tr('Takip et'), run: () => { (isTracked ? unfollow(h.gid) : follow(h.gid, h.title, art)).then(() => notify(isTracked ? tr('Takip bırakıldı') : tr('Takip ediliyor · ucuzlayınca haber verilecek'))).catch((e) => notify(String(e))); } };
+    const fol = { label: isTracked ? tr('İstek listesinden çıkar') : tr('İstek listesine ekle'), run: () => { (isTracked ? unfollow(h.gid) : follow(h.gid, h.title, art)).then(() => notify(isTracked ? tr('İstek listesinden çıkarıldı') : tr('İstek listene eklendi · ucuzlayınca zil çalacak'))).catch((e) => notify(String(e))); } };
     return {
       key: `shop:${h.gid}`, title: h.title, art, bg: h.art?.banner ?? art,
       tag: best ? <span className={`wl-tag ${best.cut > 0 ? 'is-sale' : ''}`}>{best.cut > 0 && <span className="wl-cut num">−{pct(best.cut)}</span>}<span className="wl-amount"><b className="num">{money(best.price, best.currency)}</b></span></span> : undefined,
@@ -492,7 +493,7 @@ function ShopTab(p: TabProps) {
               label: `${d.shop} · ${money(d.price, d.currency)}${d.cut > 0 ? ` (−%${d.cut})` : ''}`,
               run: () => { void openDeal(d, r.prices?.gid ?? h.gid, null); },
             })),
-            { id: 'follow', label: fol.label, icon: isTracked ? <BellRing size={16} strokeWidth={1.8} /> : <Bell size={16} strokeWidth={1.8} />, run: fol.run },
+            { id: 'follow', label: fol.label, icon: isTracked ? <BookmarkCheck size={16} strokeWidth={1.8} /> : <BookmarkPlus size={16} strokeWidth={1.8} />, run: fol.run },
           ],
           facts: r.prices?.low ? [[tr('Gördüğü en düşük fiyat'), money(r.prices.low.price, r.prices.low.currency)]] : undefined,
         };
@@ -506,23 +507,23 @@ function ShopTab(p: TabProps) {
       if (demo) { notify(tr('{0}: fiyat sayfası masaüstü uygulamasında açılır', c.title)); return; }
       const gid = await api.shopGidForApp(c.appid).catch(() => null);
       if (gid) { setJump(null); setResults([{ gid, title: c.title, type: 'game', mature: false, art: { banner: c.art.header, small: c.art.header, boxart: null } }]); setJump(`results:${Date.now()}`); return; }
-      api.openUrl(`https://store.steampowered.com/app/${c.appid}`).catch(() => {});
+      void openStore(`https://store.steampowered.com/app/${c.appid}`, c.appid);
     };
     const followIt = async () => {
       const gid = demo ? `demo-${c.appid}` : await api.shopGidForApp(c.appid).catch(() => null);
-      if (!gid) { notify(tr('Bu oyunun fiyatı takip edilemiyor')); return; }
-      follow(gid, c.title, c.art.header).then(() => notify(tr('Takip ediliyor · ucuzlayınca haber verilecek'))).catch((e) => notify(String(e)));
+      if (!gid) { notify(tr('Bu oyun istek listesine eklenemiyor')); return; }
+      follow(gid, c.title, c.art.header).then(() => notify(tr('İstek listene eklendi · ucuzlayınca zil çalacak'))).catch((e) => notify(String(e)));
     };
-    const price = c.price && 'free' in c.price ? tr('Ücretsiz') : c.price?.final ?? null;
+    const price = c.price && 'free' in c.price ? tr('Ücretsiz') : c.price ? steamMoney(c.price.cents, c.price.currency, c.price.final) : null;
     return {
       key: `${shelf}:${c.appid}`, title: c.title, art: c.art.header, bg: c.art.hero ?? c.art.wide ?? c.art.header, bgFallback: c.art.header,
       tag: price ? <span className={`wl-tag ${c.price && !('free' in c.price) && c.price.cut > 0 ? 'is-sale' : ''}`}><span className="wl-amount"><b className="num">{price}</b></span></span> : undefined,
       sub: c.why ?? c.tags.slice(0, 2).join(' · '),
       meta: [...(c.why ? [c.why] : []), ...(c.score != null ? [`%${Math.round(c.score)} ${c.label ?? ''}`.trim()] : []), ...c.tags.slice(0, 3)],
-      y: { label: tr('Takip et'), run: () => void followIt() },
+      y: { label: tr('İstek listesine ekle'), run: () => void followIt() },
       actions: [
         { id: 'open', label: tr('Fiyatlara bak'), primary: true, icon: <Store size={16} strokeWidth={1.8} />, run: () => void openIt() },
-        { id: 'follow', label: tr('Takip et'), icon: <Bell size={16} strokeWidth={1.8} />, run: () => void followIt() },
+        { id: 'follow', label: tr('İstek listesine ekle'), icon: <BookmarkPlus size={16} strokeWidth={1.8} />, run: () => void followIt() },
         { id: 'nope', label: tr('İlgilenmiyorum'), icon: <EyeOff size={16} strokeWidth={1.8} />, run: () => {
           setPref('dismissed', [...prefs.dismissed.filter((a) => a !== c.appid), c.appid].slice(-400));
           setForYou((l) => l.filter((x) => x.appid !== c.appid));
@@ -534,7 +535,7 @@ function ShopTab(p: TabProps) {
   const freeItem = (g: FreeGame): BigItem => ({
     key: `free:${g.key}`, title: g.title, art: g.image, bg: g.image, sub: freeWhen(g), meta: [g.store === 'epic' ? 'Epic Games Store' : 'Steam', freeWhen(g)],
     tag: <span className="wl-tag is-sale"><span className="wl-amount"><b>{g.soon ? tr('Yakında') : tr('Ücretsiz')}</b></span></span>,
-    actions: [{ id: 'get', label: g.soon ? tr('Mağazada aç') : tr('Ücretsiz al'), primary: true, icon: <Gift size={16} strokeWidth={1.8} />, run: () => { if (g.url) api.openUrl(g.url).catch(() => {}); else notify(tr('{0}: mağaza sayfası masaüstü uygulamasında açılır', g.title)); } }],
+    actions: [{ id: 'get', label: g.soon ? tr('Mağazada aç') : tr('Ücretsiz al'), primary: true, icon: <Gift size={16} strokeWidth={1.8} />, run: () => { if (g.url) void openStore(g.url); else notify(tr('{0}: mağaza sayfası masaüstü uygulamasında açılır', g.title)); } }],
   });
   const pickGenre = (c: FindCategory) => {
     setGenre({ cat: c, items: null });
@@ -552,7 +553,7 @@ function ShopTab(p: TabProps) {
     ...(free.length ? [{ id: 'free', label: tr('Şimdi ücretsiz'), shape: 'wide' as const, items: [...free].sort((a, b) => Number(a.soon) - Number(b.soon)).map(freeItem) }] : []),
     ...(forYou.length ? [{ id: 'foryou', label: tr('Sana göre'), shape: 'wide' as const, items: forYou.filter((c) => !prefs.dismissed.includes(c.appid)).map((c) => cardItem(c, 'foryou')) }] : []),
     ...(tracked.length ? [{
-      id: 'tracked', label: tr('Takip ettiklerin'), shape: 'wide' as const,
+      id: 'tracked', label: tr('İstek listen'), shape: 'wide' as const,
       items: tracked.map((x) => hitItem({ gid: x.gid, title: x.title, type: 'game', mature: false, art: { banner: x.art, small: x.art, boxart: null }, prices: x.price != null ? { deals: [{ shop: x.shop ?? '', shopId: x.shopId ?? 0, price: x.price, regular: x.regular ?? x.price, cut: x.cut ?? 0, currency: x.currency ?? 'USD', storeLow: null, voucher: null, drm: [], url: '' }], low: null } : undefined })),
     }] : []),
     ...(popular && popular.length ? [{ id: 'popular', label: tr('Popüler'), shape: 'wide' as const, items: popular.map(hitItem) }] : []),

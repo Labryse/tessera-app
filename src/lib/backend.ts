@@ -35,7 +35,7 @@ export const shotUrl = (path: string) => convertFileSrc(path, 'shot');
 export interface WishItem {
   appid: number; name: string; cover: string | null; header: string | null;
   release: number | null; comingSoon: boolean; comingSoonText: string | null; free: boolean;
-  price: number | null; original: number | null; formatted: string | null; formattedOriginal: string | null;
+  price: number | null; original: number | null; formatted: string | null; formattedOriginal: string | null; currency?: string;
   discount: number; discountEnds: number | null; userScore: number | null; reviewCount: number | null;
   priority: number; added: number; lowest: number | null; lowestFormatted: string | null;
   /** Steam gave no data this time; this is what was seen last */
@@ -65,7 +65,7 @@ export interface FindCard {
   appid: number; title: string;
   art: { header: string; capsule: string; hero: string | null; wide: string };
   score: number | null; reviews: number; label: string | null; tags: string[];
-  price: { free: true } | { final: string | null; original: string | null; cut: number } | null;
+  price: { free: true } | { final: string | null; original: string | null; cut: number; cents?: number | null; originalCents?: number | null; currency?: string } | null;
   released: number | null; why: string | null;
 }
 export interface FindTag { id: number; name: string }
@@ -78,8 +78,17 @@ export interface ShopInfo {
 }
 export interface WishPrices { hasKey: boolean; items: Record<string, PriceData>; apps?: Record<string, boolean> }
 
+/** a note behind the bell; the window writes its words from data (prices as the store gave them) */
+export interface Note {
+  id: number; kind: 'sale' | 'released' | 'cheaper' | 'free'; name: string; art: string | null; at: number; read: boolean;
+  data: {
+    appid?: number; gid?: string; discount?: number; price?: number | null; original?: number | null; regular?: number | null; cents?: boolean;
+    currency?: string; ends?: number | null; shop?: string; shopId?: number; target?: number | null; store?: string; url?: string;
+  };
+}
+
 export interface WishData { items: WishItem[]; checkedAt: number; country: string }
-export interface WishChange { appid: number; kind: 'sale' | 'released'; name: string; discount?: number; price?: string }
+export interface WishChange { appid: number; kind: 'sale' | 'released'; name: string; discount?: number; price?: string; cents?: number | null; currency?: string }
 /** a Steam friend; state is Steam's own word (in-game, online, away, offline…) */
 export interface Friend {
   account: number | string; name: string; state: string; game: string | null; appid: number | null;
@@ -178,6 +187,11 @@ export const api = {
   wishlistPrices: (appids: number[]) => invoke<WishPrices>('wishlist_prices', { appids }),
   storeOpen: (shop: number, url: string, gid: string | null, appid: number | null) => invoke<'app' | 'web'>('store_open', { shop, url, gid, appid }),
   wishlistSaved: () => invoke<WishData | null>('wishlist_saved'),
+  inboxList: () => invoke<Note[]>('inbox_list'),
+  inboxRead: (id?: number) => invoke<Note[]>('inbox_read', { id: id ?? null }),
+  inboxUnread: (id: number) => invoke<Note[]>('inbox_unread', { id }),
+  inboxClear: () => invoke<Note[]>('inbox_clear'),
+  fxRates: (fresh: boolean) => invoke<unknown>('fx_rates', { fresh }),
   wishlistRefresh: () => invoke<WishData & { changes: WishChange[] }>('wishlist_refresh'),
   gameScreenshots: (id: string) => invoke<ShotFile[]>('game_screenshots', { id }),
   profileScreenshots: (id: string) => invoke<{ full: string; thumb: string; page: string }[]>('profile_screenshots', { id }),

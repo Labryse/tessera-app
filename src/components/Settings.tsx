@@ -156,7 +156,7 @@ function Background() {
       <Toggle label={tr('Windows açılınca başlat')} hint={tr('Tepside sessizce açılır; süreler ve istek listesi takip edilir')} on={p.autostart} onChange={(v) => set('autostart', v)} />
       <Toggle label={tr('Kapatınca tepside çalışsın')} hint={p.closeToTray ? tr('Pencereyi kapatmak Tessera’yı kapatmaz; çıkmak için tepsi simgesine sağ tıkla') : tr('Pencereyi kapatmak Tessera’yı kapatır')} on={p.closeToTray} onChange={(v) => set('closeToTray', v)} />
       <Toggle label={tr('İstek listesi bildirimleri')} hint={tr('İndirime giren ya da çıkan oyunlar için Windows bildirimi')} on={p.notifyWishlist} onChange={(v) => set('notifyWishlist', v)} />
-      <Toggle label={tr('Takip edilen oyun bildirimleri')} hint={tr('Fiyat ara’da takip ettiğin bir oyun ucuzlayınca')} on={p.notifyTracked} onChange={(v) => set('notifyTracked', v)} />
+      <Toggle label={tr('Ucuzlayan oyun bildirimleri')} hint={tr('Mağaza’da istek listene eklediğin bir oyun ucuzlayınca')} on={p.notifyTracked} onChange={(v) => set('notifyTracked', v)} />
       <Toggle label={tr('Ücretsiz oyun bildirimleri')} hint={tr('Epic ve Steam bir oyunu bedavaya verince')} on={p.notifyFree} onChange={(v) => set('notifyFree', v)} />
       <Toggle label={tr('Oturum bildirimleri')} hint={tr('Pencere kapalıyken biten oyun oturumları için')} on={p.notifySessions} onChange={(v) => set('notifySessions', v)} />
     </div>

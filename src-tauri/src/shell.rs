@@ -141,12 +141,16 @@ pub fn wishlist_watch(app: AppHandle) {
         loop {
             let st = app.state::<AppState>();
             let has_steam = st.db.lock().unwrap().query_row("SELECT 1 FROM accounts WHERE platform = 'steam'", [], |_| Ok(())).is_ok();
-            let last = crate::wishlist::saved(&st)["checkedAt"].as_i64().unwrap_or(0);
-            if has_steam && db::now() - last > 6 * 3600 {
+            let saved = crate::wishlist::saved(&st);
+            let last = saved["checkedAt"].as_i64().unwrap_or(0);
+            let other_region = saved["country"].as_str().is_some_and(|c| c != crate::country());
+            if has_steam && (db::now() - last > 6 * 3600 || other_region) {
+                let _ = crate::fx::rates(&st).await;
                 if let Ok(r) = crate::wishlist::refresh(&st).await {
                     let _ = app.emit("wishlist", &r);
+                    let _ = app.emit("inbox", crate::inbox::list(&st.db.lock().unwrap()));
                     if pref(&st, "notifyWishlist") {
-                        tell_changes(&app, &r["changes"]);
+                        tell_changes(&app, &r["changes"], &crate::fx::cached(&st));
                     }
                 }
             }
@@ -154,8 +158,9 @@ pub fn wishlist_watch(app: AppHandle) {
             if crate::prices::key().is_some() && db::now() - crate::track::last_check(&st) > crate::track::EVERY {
                 if let Ok(cheaper) = crate::track::check(&st).await {
                     let _ = app.emit("tracked", crate::track::list(&st));
+                    let _ = app.emit("inbox", crate::inbox::list(&st.db.lock().unwrap()));
                     if pref(&st, "notifyTracked") {
-                        if let Some((title, body)) = crate::track::message(&cheaper) {
+                        if let Some((title, body)) = crate::track::message(&cheaper, &crate::fx::cached(&st)) {
                             notify(&app, &title, &body);
                         }
                     }
@@ -166,6 +171,7 @@ pub fn wishlist_watch(app: AppHandle) {
             if db::now() - last > crate::freebies::EVERY {
                 if let Ok((v, fresh)) = crate::freebies::refresh(&st).await {
                     let _ = app.emit("free-games", &v);
+                    let _ = app.emit("inbox", crate::inbox::list(&st.db.lock().unwrap()));
                     if pref(&st, "notifyFree") {
                         if let Some((title, body)) = crate::freebies::message(&fresh) {
                             notify(&app, &title, &body);
@@ -178,20 +184,28 @@ pub fn wishlist_watch(app: AppHandle) {
     });
 }
 
-fn tell_changes(app: &AppHandle, changes: &Value) {
+fn tell_changes(app: &AppHandle, changes: &Value, rates: &Value) {
     let Some(list) = changes.as_array() else { return };
     let sale: Vec<&Value> = list.iter().filter(|c| c["kind"] == "sale").collect();
     let out: Vec<&Value> = list.iter().filter(|c| c["kind"] == "released").collect();
     let name = |c: &Value| c["name"].as_str().unwrap_or(crate::l("Bir oyun", "A game")).to_string();
     match sale.len() {
         0 => {}
-        1 => notify(app, crate::l("İstek listende indirim", "Sale on your wishlist"), &crate::tr!("{} %{} indirimde · {}", "{} is {}% off · {}", name(sale[0]), sale[0]["discount"], sale[0]["price"].as_str().unwrap_or(""))),
+        1 => notify(app, crate::l("İstek listende indirim", "Sale on your wishlist"), &crate::tr!("{} %{} indirimde · {}", "{} is {}% off · {}", name(sale[0]), sale[0]["discount"], price(sale[0], rates))),
         n => notify(app, crate::l("İstek listende indirim", "Sale on your wishlist"), &crate::tr!("{n} oyun indirime girdi: {}", "{n} games went on sale: {}", sale.iter().take(3).map(|c| name(c)).collect::<Vec<_>>().join(", "))),
     }
     match out.len() {
         0 => {}
         1 => notify(app, crate::l("İstek listendeki oyun çıktı", "A game on your wishlist is out"), &name(out[0])),
         n => notify(app, crate::l("İstek listende çıkanlar", "Out from your wishlist"), &crate::tr!("{n} oyun çıktı: {}", "{n} games came out: {}", out.iter().take(3).map(|c| name(c)).collect::<Vec<_>>().join(", "))),
+    }
+}
+
+/// a wishlist price (cents) in the money shown, or as Steam wrote it
+fn price(c: &Value, rates: &Value) -> String {
+    match c["cents"].as_f64() {
+        Some(v) => crate::fx::money(rates, v / 100.0, c["currency"].as_str().unwrap_or("USD")),
+        None => c["price"].as_str().unwrap_or("").to_string(),
     }
 }
 

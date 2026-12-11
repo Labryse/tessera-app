@@ -4,7 +4,7 @@ import { useStore, THEMES } from '../store';
 import { PLATFORMS, STATUSES, statusLabel, type Game } from '../data/library';
 import { Cover } from './bits';
 import { Modal } from './Modal';
-import { api } from '../lib/backend';
+import { openStore } from './Stores';
 
 import { t as tr, locale } from '../lib/i18n';
 type Cmd = { id: string; label: string; hint?: string; game?: Game; run: () => void; icon?: React.ReactNode };
@@ -126,7 +126,7 @@ export function GameMenu() {
         <Heart size={15} strokeWidth={1.7} fill={g.favorite ? 'currentColor' : 'none'} /> {g.favorite ? tr('Favorilerden çıkar') : tr('Favorilere ekle')}
       </button>
       {g.platform === 'steam' && !demo && g.externalId && (
-        <button role="menuitem" className="ctx-item" onClick={act(() => api.openUrl(`https://store.steampowered.com/app/${g.externalId}`))}>
+        <button role="menuitem" className="ctx-item" onClick={act(() => openStore(`https://store.steampowered.com/app/${g.externalId}`, Number(g.externalId) || null))}>
           <ExternalLink size={15} strokeWidth={1.7} /> {tr('Steam mağaza sayfası')}
         </button>
       )}

@@ -147,6 +147,12 @@ pub async fn refresh(st: &AppState) -> Result<(Value, Vec<Free>), String> {
     keep.sort();
     let keep: Vec<String> = keep.into_iter().rev().take(300).collect();
     let _ = db::set_setting(&c, SEEN, &json!(keep));
+    if !first {
+        for f in &fresh {
+            let data = json!({ "store": f.store, "url": f.url, "ends": f.ends });
+            crate::inbox::add(&c, &format!("free:{}", f.key), "free", &f.title, f.image.as_deref(), &data);
+        }
+    }
     let v = json!({ "items": list, "checkedAt": db::now() });
     db::set_setting(&c, KEY, &v).map_err(|e| e.to_string())?;
     // the very first look only learns what is already out there

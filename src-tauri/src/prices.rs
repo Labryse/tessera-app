@@ -14,7 +14,6 @@ use std::collections::HashMap;
 
 const API: &str = "https://api.isthereanydeal.com";
 const SECRET: &str = "itad-key";
-const COUNTRY: &str = "TR";
 const PRICES_FRESH: i64 = 6 * 3600;
 const GID_FRESH: i64 = 30 * 24 * 3600;
 const MISS_FRESH: i64 = 3 * 24 * 3600;
@@ -106,14 +105,14 @@ pub async fn gid_by_title(st: &AppState, title: &str) -> Result<Option<String>, 
 
 // ---------------------------------------------------------------- prices
 
-/// prices of several games in Turkey's store regions, cheapest first; cached for a few hours
+/// prices of several games in the store region in use, cheapest first; cached for a few hours
 pub async fn for_gids(st: &AppState, gids: &[String]) -> Result<HashMap<String, Value>, String> {
     let mut out = HashMap::new();
     let mut ask = vec![];
     {
         let c = st.db.lock().unwrap();
         for g in gids {
-            match db::cache_get(&c, &format!("prices:{g}"), PRICES_FRESH) {
+            match db::cache_get(&c, &format!("prices:{}:{g}", crate::country()), PRICES_FRESH) {
                 Some(v) => {
                     out.insert(g.clone(), v);
                 }
@@ -127,21 +126,21 @@ pub async fn for_gids(st: &AppState, gids: &[String]) -> Result<HashMap<String, 
     let k = key().ok_or(crate::l("IsThereAnyDeal anahtarı yok.", "No IsThereAnyDeal key."))?;
     let now = chrono_now();
     for chunk in ask.chunks(200) {
-        let v: Value = post(st, &format!("{API}/games/prices/v3"), &[("key", k.as_str()), ("country", COUNTRY)], &json!(chunk)).await?;
+        let v: Value = post(st, &format!("{API}/games/prices/v3"), &[("key", k.as_str()), ("country", crate::country())], &json!(chunk)).await?;
         let c = st.db.lock().unwrap();
         let mut seen = vec![];
         for item in v.as_array().into_iter().flatten() {
             let Some(id) = item["id"].as_str() else { continue };
             let mut p = normalize(item);
             p["checkedAt"] = json!(now);
-            let _ = db::cache_put(&c, &format!("prices:{id}"), &p);
+            let _ = db::cache_put(&c, &format!("prices:{}:{id}", crate::country()), &p);
             seen.push(id.to_string());
             out.insert(id.to_string(), p);
         }
         // games sold nowhere come back missing: remember that too
         for g in chunk.iter().filter(|g| !seen.contains(g)) {
             let p = json!({ "gid": g, "deals": [], "low": null, "checkedAt": now });
-            let _ = db::cache_put(&c, &format!("prices:{g}"), &p);
+            let _ = db::cache_put(&c, &format!("prices:{}:{g}", crate::country()), &p);
             out.insert(g.clone(), p);
         }
     }
@@ -336,7 +335,7 @@ async fn steam_chart(st: &AppState, which: &str) -> Vec<(u32, Option<String>)> {
     let (url, input) = match which {
         "sellers" => (
             "https://api.steampowered.com/IStoreTopSellersService/GetWeeklyTopSellers/v1/",
-            Some(json!({ "country_code": COUNTRY, "context": { "language": "english", "country_code": COUNTRY }, "page_start": 0, "page_count": 100 })),
+            Some(json!({ "country_code": crate::country(), "context": { "language": "english", "country_code": crate::country() }, "page_start": 0, "page_count": 100 })),
         ),
         _ => ("https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/", None),
     };
@@ -368,7 +367,7 @@ fn steam_art(it: Option<&Value>, a: u32) -> Value {
 async fn steam_names(st: &AppState, ids: &[u32]) -> HashMap<u32, String> {
     let mut out = HashMap::new();
     for chunk in ids.chunks(100) {
-        let req = json!({ "ids": chunk.iter().map(|id| json!({ "appid": id })).collect::<Vec<_>>(), "context": { "language": "english", "country_code": COUNTRY }, "data_request": {} });
+        let req = json!({ "ids": chunk.iter().map(|id| json!({ "appid": id })).collect::<Vec<_>>(), "context": { "language": "english", "country_code": crate::country() }, "data_request": {} });
         let Ok(r) = st.http.get("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/").query(&[("input_json", req.to_string())]).send().await else { continue };
         let Ok(v) = r.json::<Value>().await else { continue };
         for it in v["response"]["store_items"].as_array().into_iter().flatten() {
@@ -405,7 +404,7 @@ async fn gog_chart(st: &AppState) -> Vec<(String, Option<String>)> {
 /// One list in that order, each game once: [{gid, title, type, appid?, art?, from}]
 pub async fn charts(st: &AppState) -> Result<Vec<Value>, String> {
     // v2: the art comes from each app's real asset paths (new games have no plain header.jpg)
-    let ck = "charts:week:v2";
+    let ck = &format!("charts:week:v2:{}", crate::country());
     if let Some(Value::Array(a)) = db::cache_get(&st.db.lock().unwrap(), ck, CHARTS_FRESH) {
         if !a.is_empty() {
             return Ok(a);
@@ -475,11 +474,64 @@ fn handles(_: &str) -> bool {
     false
 }
 
-/// which store apps can open a game page on this PC
+pub const EPIC: u32 = 16;
+
+/// is a program with one of these names running?
+fn running(names: &[&str]) -> bool {
+    use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
+    let mut s = System::new();
+    s.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing());
+    s.processes().values().any(|p| {
+        let n = p.name().to_string_lossy();
+        names.iter().any(|x| n.eq_ignore_ascii_case(x))
+    })
+}
+
+/// a store's app takes the link only when it is installed and open: a closed launcher
+/// would start, log in and update before showing anything, so the page opens in the browser
+fn ready(shop: u32) -> bool {
+    match shop {
+        STEAM => handles("steam") && running(&["steam.exe", "steam"]),
+        EPIC => handles("com.epicgames.launcher") && running(&["EpicGamesLauncher.exe", "EpicGamesLauncher"]),
+        _ => false,
+    }
+}
+
+/// which store apps would open a game page right now
 pub fn apps() -> Value {
     json!({
-        STEAM.to_string(): handles("steam"),
+        STEAM.to_string(): ready(STEAM),
+        EPIC.to_string(): ready(EPIC),
     })
+}
+
+/// the store a web page belongs to (0 when Tessera has no app link for it)
+pub fn shop_of(url: &str) -> u32 {
+    let Ok(u) = url::Url::parse(url) else { return 0 };
+    match u.host_str().unwrap_or("") {
+        "store.steampowered.com" | "steamcommunity.com" => STEAM,
+        "store.epicgames.com" | "www.epicgames.com" => EPIC,
+        _ => 0,
+    }
+}
+
+/// the Steam app in a store page address (…/app/1145350/Hades_II/)
+fn steam_app_in(url: &str) -> Option<String> {
+    let u = url::Url::parse(url).ok()?;
+    let mut seg = u.path_segments()?;
+    seg.find(|s| *s == "app")?;
+    seg.next().filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())).map(str::to_string)
+}
+
+/// the Epic product in a store page address (…/tr/p/fortnite)
+fn epic_slug_in(url: &str) -> Option<String> {
+    let u = url::Url::parse(url).ok()?;
+    if shop_of(url) != EPIC {
+        return None;
+    }
+    let mut seg = u.path_segments()?;
+    seg.find(|s| *s == "p" || *s == "product")?;
+    seg.next().filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')).map(str::to_string)
 }
 
 /// the shop's own ids for a game (Epic slug, Microsoft product id, "app/123" on Steam)
@@ -497,16 +549,23 @@ async fn shop_ids(st: &AppState, shop: u32, gid: &str) -> Vec<String> {
     ids
 }
 
-/// the app link for a store, when its app is installed and the game is known there
-pub async fn app_link(st: &AppState, shop: u32, gid: &str, appid: Option<u32>) -> Option<String> {
+/// the app link for a store page, when that store's app is installed and open
+pub async fn app_link(st: &AppState, shop: u32, url: &str, gid: Option<&str>, appid: Option<u32>) -> Option<String> {
+    let shop = if shop == 0 { shop_of(url) } else { shop };
+    if !ready(shop) {
+        return None;
+    }
     match shop {
-        STEAM if handles("steam") => {
-            let app = match appid {
-                Some(a) => Some(a.to_string()),
-                None => shop_ids(st, STEAM, gid).await.into_iter().find_map(|s| s.strip_prefix("app/").map(str::to_string)),
-            }?;
+        STEAM => {
+            let app = match (appid, steam_app_in(url), gid) {
+                (Some(a), _, _) => a.to_string(),
+                (None, Some(a), _) => a,
+                (None, None, Some(g)) => shop_ids(st, STEAM, g).await.into_iter().find_map(|s| s.strip_prefix("app/").map(str::to_string))?,
+                _ => return None,
+            };
             Some(format!("steam://store/{app}"))
         }
+        EPIC => epic_slug_in(url).map(|s| format!("com.epicgames.launcher://store/p/{s}")),
         _ => None,
     }
 }
@@ -559,6 +618,10 @@ mod tests {
         assert!(safe_to_open("https://itad.link/x/"));
         assert!(!safe_to_open("file:///C:/Windows/system32/calc.exe"));
         assert!(!safe_to_open("http://example.com"));
+        assert_eq!(steam_app_in("https://store.steampowered.com/app/1145350/Hades_II/").as_deref(), Some("1145350"));
+        assert_eq!(epic_slug_in("https://store.epicgames.com/tr/p/some-game").as_deref(), Some("some-game"));
+        assert_eq!(epic_slug_in("https://example.com/p/x"), None);
+        assert_eq!(shop_of("https://store.steampowered.com/app/1/"), STEAM);
     }
 
     #[test]

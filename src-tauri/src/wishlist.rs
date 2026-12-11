@@ -7,7 +7,6 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 
 const KEY: &str = "wishlist";
-const COUNTRY: &str = "TR";
 
 fn steamid(st: &AppState) -> Option<String> {
     st.db.lock().unwrap().query_row("SELECT external_id FROM accounts WHERE platform = 'steam'", [], |r| r.get(0)).ok()
@@ -77,11 +76,13 @@ pub async fn refresh(st: &AppState) -> Result<Value, String> {
         let discount = s["discount"].as_i64().unwrap_or(0);
         let was_discount = prev.and_then(|p| p["discount"].as_i64()).unwrap_or(0);
         if prev.is_some() && discount > was_discount {
-            changes.push(json!({ "appid": appid, "kind": "sale", "name": s["name"], "discount": discount, "price": s["formatted"] }));
+            changes.push(json!({ "appid": appid, "kind": "sale", "name": s["name"], "discount": discount, "price": s["formatted"], "cents": s["price"], "currency": s["currency"] }));
         }
-        if prev.is_some_and(|p| p["comingSoon"].as_bool() == Some(true)) && s["comingSoon"].as_bool() == Some(false) {
+        let released = prev.is_some_and(|p| p["comingSoon"].as_bool() == Some(true)) && s["comingSoon"].as_bool() == Some(false);
+        if released {
             changes.push(json!({ "appid": appid, "kind": "released", "name": s["name"] }));
         }
+        note(st, appid, s, discount, released);
         let mut item = s.clone();
         item["appid"] = json!(appid);
         item["priority"] = json!(priority);
@@ -91,11 +92,25 @@ pub async fn refresh(st: &AppState) -> Result<Value, String> {
         items.push(item);
     }
     items.sort_by_key(|x| x["priority"].as_i64().unwrap_or(0));
-    let out = json!({ "items": items, "checkedAt": db::now(), "country": COUNTRY });
+    let out = json!({ "items": items, "checkedAt": db::now(), "country": crate::country() });
     db::cache_put(&st.db.lock().unwrap(), KEY, &out).map_err(|e| e.to_string())?;
     let mut res = out;
     res["changes"] = Value::Array(changes);
     Ok(res)
+}
+
+/// the bell: a sale (once per discount and end date) and a release, each written once
+fn note(st: &AppState, appid: u32, s: &Value, discount: i64, released: bool) {
+    let c = st.db.lock().unwrap();
+    let name = s["name"].as_str().unwrap_or("");
+    let art = s["header"].as_str();
+    if discount > 0 {
+        let data = json!({ "appid": appid, "discount": discount, "price": s["price"], "original": s["original"], "cents": true, "currency": s["currency"], "ends": s["discountEnds"] });
+        crate::inbox::add(&c, &format!("sale:{appid}:{discount}:{}", s["discountEnds"].as_i64().unwrap_or(0)), "sale", name, art, &data);
+    }
+    if released {
+        crate::inbox::add(&c, &format!("released:{appid}"), "released", name, art, &json!({ "appid": appid }));
+    }
 }
 
 /// name, art, release and the current price of each game
@@ -104,7 +119,7 @@ async fn prices(http: &reqwest::Client, ids: &[u32]) -> HashMap<u32, Value> {
     for chunk in ids.chunks(50) {
         let req = json!({
             "ids": chunk.iter().map(|id| json!({ "appid": id })).collect::<Vec<_>>(),
-            "context": { "language": crate::steam_lang(), "country_code": COUNTRY },
+            "context": { "language": crate::steam_lang(), "country_code": crate::country() },
             "data_request": { "include_assets": true, "include_basic_info": true, "include_release": true, "include_reviews": true }
         });
         let Ok(resp) = http
@@ -145,6 +160,7 @@ fn entry(item: &Value) -> Value {
         "free": free,
         "price": cents(&buy["final_price_in_cents"]),
         "original": cents(&buy["original_price_in_cents"]),
+        "currency": crate::fx::guess(buy["formatted_final_price"].as_str().unwrap_or("")),
         "formatted": buy["formatted_final_price"],
         "formattedOriginal": buy["formatted_original_price"],
         "discount": buy["discount_pct"].as_i64().unwrap_or(0),

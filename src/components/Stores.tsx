@@ -10,21 +10,15 @@ import { PlatformLogo } from './PlatformLogo';
 import { steamApp } from './News';
 import { pct } from '../lib/format';
 
-import { t as tr, locale } from '../lib/i18n';
+import { t as tr } from '../lib/i18n';
+import { money } from '../lib/money';
 // IsThereAnyDeal shop id → Tessera's store mark
 const MARKS: Record<number, string> = { 61: 'steam', 16: 'epic', 35: 'gog', 48: 'xbox', 62: 'ubisoft', 52: 'ea', 4: 'battlenet' };
-// stores whose app Tessera can open on a game page
-// only Steam opens in its app; other stores open IsThereAnyDeal's link as given
-const APP_SHOPS = new Set([61]);
+// stores whose app Tessera can open on a game page (when the app is installed and open);
+// other stores open their page in the browser
+const APP_SHOPS = new Set([61, 16]);
 
-export function money(amount: number, currency: string) {
-  if (amount === 0) return tr('Ücretsiz');
-  try {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: amount % 1 === 0 ? 0 : 2 }).format(amount);
-  } catch {
-    return `${amount.toFixed(2)} ${currency}`;
-  }
-}
+export { money };
 
 export function ShopMark({ id, name, size = 16 }: { id: number; name: string; size?: number }) {
   const mark = MARKS[id];
@@ -41,7 +35,7 @@ export function cheapest(deals: Deal[]): Deal | null {
   return deals.filter((d) => d.currency === cur).reduce((a, b) => (b.price < a.price ? b : a));
 }
 
-/** opens the store's app on the game when installed, otherwise its page in the browser */
+/** opens the game in the store's app when that app is installed and open, otherwise its page in the browser */
 export async function openDeal(d: Pick<Deal, 'shopId' | 'url'>, gid?: string | null, appid?: number | null) {
   try {
     await api.storeOpen(d.shopId, d.url, gid ?? null, appid ?? null);
@@ -49,6 +43,9 @@ export async function openDeal(d: Pick<Deal, 'shopId' | 'url'>, gid?: string | n
     window.open(d.url, '_blank', 'noopener');
   }
 }
+
+/** any store page (Steam, Epic, others): in the store's app when it is open, otherwise in the browser */
+export const openStore = (url: string, appid?: number | null) => openDeal({ shopId: 0, url }, null, appid ?? null);
 
 export const opensApp = (shopId: number, apps?: Record<string, boolean>) => APP_SHOPS.has(shopId) && !!apps?.[String(shopId)];
 

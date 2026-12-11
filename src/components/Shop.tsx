@@ -3,15 +3,17 @@
 // The results show each game's cheapest price; a game opens its own page with
 // what it is (release, makers, reviews) and the full store list.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, BadgePercent, BellRing, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { ArrowLeft, BadgePercent, BookmarkCheck, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { useStore } from '../store';
 import { api, type Deal, type GamePrices, type ShopHit, type ShopInfo } from '../lib/backend';
 import { cheapest, KeyAsk, money, PriceList, samplePrices, ShopMark } from './Stores';
 import { steamApp } from './News';
-import { FollowButton, TrackedShelf, useIsTracked } from './Track';
+import { FollowButton, useIsTracked } from './Track';
+import { StoreTabs } from './StoreTabs';
 import { FreeShelf } from './Freebies';
 import { DiscoverHome } from './Discover';
 import { Img } from './bits';
+import { PlatformLogo } from './PlatformLogo';
 import type { Game } from '../data/library';
 import { pct } from '../lib/format';
 
@@ -183,6 +185,17 @@ function sampleGame(gid: string): { info: ShopInfo; prices: GamePrices } {
   };
 }
 
+/** the game is already on the Steam wishlist */
+function SteamWished({ appid }: { appid: number | null }) {
+  const { wishlist, go } = useStore();
+  if (!appid || !wishlist?.items.some((w) => w.appid === appid)) return null;
+  return (
+    <button className="btn btn-sm btn-ghost" onClick={() => go({ name: 'wishlist' })}>
+      <PlatformLogo id="steam" size={14} /> {tr('Steam istek listende')}
+    </button>
+  );
+}
+
 export function ShopView({ gid }: { gid?: string }) {
   return gid ? <ShopGame gid={gid} /> : <ShopSearch />;
 }
@@ -209,7 +222,7 @@ function ShopCard({ h, i, big = false, shop = null }: { h: ShopHit; i: number; b
             {mine && <span className="shop-kind is-owned">{tr('Kütüphanende')}</span>}
           </span>
         )}
-        {tracked && <span className="shop-bell" aria-label={tr('Takip ediliyor')}><BellRing size={13} strokeWidth={2} /></span>}
+        {tracked && <span className="shop-bell" aria-label={tr('İstek listende')}><BookmarkCheck size={13} strokeWidth={2} /></span>}
         {best ? (
           <span className={`wl-tag ${best.cut > 0 ? 'is-sale' : ''} ${big ? 'is-big' : ''}`}>
             {best.cut > 0 && <span className="wl-cut num">−{pct(best.cut)}</span>}
@@ -311,6 +324,7 @@ function ShopSearch() {
 
   return (
     <div className="page shop-page">
+      <StoreTabs at="find" />
       <div className="sc-ambient" aria-hidden="true">{backdrop[0] && <img src={backdrop[0]} alt="" />}</div>
       <section className="shop-hero">
         <div className="shop-hero-art" aria-hidden="true">
@@ -347,7 +361,6 @@ function ShopSearch() {
         <FreeShelf />
         {hasKey && (
         <>
-        <TrackedShelf />
         <DiscoverHome />
         <section className="shop-popular" aria-label={tr('Bu hafta popüler')}>
           <div className="shop-section-head">
@@ -393,7 +406,7 @@ function ShopGame({ gid }: { gid: string }) {
 
   return (
     <div className="page shop-game">
-      <button className="btn btn-ghost shop-back" onClick={back}><ArrowLeft size={16} strokeWidth={1.8} /> {tr('Oyun ara')}</button>
+      <button className="btn btn-ghost shop-back" onClick={back}><ArrowLeft size={16} strokeWidth={1.8} /> {tr('Mağaza')}</button>
 
       <header className="shop-head">
         <div className="shop-head-art">{art ? <img src={art} alt="" /> : <span>{title}</span>}</div>
@@ -417,6 +430,7 @@ function ShopGame({ gid }: { gid: string }) {
           {info && info.tags.length > 0 && <p className="shop-taglist">{info.tags.slice(0, 5).map((t) => <span key={t} className="shop-tag">{t}</span>)}</p>}
           <div className="shop-acts">
             {data?.hasKey && <FollowButton gid={gid} title={title} art={info?.art.banner ?? info?.art.small ?? hit?.art.small ?? null} />}
+            <SteamWished appid={info?.appid ?? hit?.appid ?? null} />
             {mine && (
               <button className="btn btn-sm shop-mine" onClick={() => go({ name: 'game', id: mine.id })}>{tr('Kütüphanende var · oyuna git')}</button>
             )}

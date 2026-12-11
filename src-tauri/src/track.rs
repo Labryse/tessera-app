@@ -35,16 +35,6 @@ pub fn best(p: &Value) -> Option<&Value> {
         .min_by(|a, b| a["price"].as_f64().unwrap_or(f64::MAX).total_cmp(&b["price"].as_f64().unwrap_or(f64::MAX)))
 }
 
-pub fn money(amount: f64, cur: &str) -> String {
-    match cur {
-        "USD" => format!("${amount:.2}"),
-        "EUR" => format!("€{amount:.2}"),
-        "GBP" => format!("£{amount:.2}"),
-        "TRY" => format!("₺{amount:.2}"),
-        c => format!("{amount:.2} {c}"),
-    }
-}
-
 /// writes the latest price into a followed game
 fn fill(item: &mut Value, p: &Value) {
     match best(p) {
@@ -131,6 +121,9 @@ pub async fn check(st: &AppState) -> Result<Vec<Value>, String> {
         }
         if worth_telling(item) {
             item["notified"] = item["price"].clone();
+            let data = json!({ "gid": item["gid"], "price": item["price"], "regular": item["regular"], "discount": item["cut"], "currency": item["currency"], "shop": item["shop"], "shopId": item["shopId"], "target": item["target"] });
+            let key = format!("cheaper:{}:{}", item["gid"].as_str().unwrap_or(""), item["price"]);
+            crate::inbox::add(&st.db.lock().unwrap(), &key, "cheaper", item["title"].as_str().unwrap_or(""), item["art"].as_str(), &data);
             cheaper.push(item.clone());
         }
     }
@@ -144,9 +137,9 @@ pub fn last_check(st: &AppState) -> i64 {
 }
 
 /// the notification for games that got cheaper
-pub fn message(cheaper: &[Value]) -> Option<(String, String)> {
+pub fn message(cheaper: &[Value], rates: &Value) -> Option<(String, String)> {
     let line = |x: &Value| {
-        let price = money(x["price"].as_f64().unwrap_or(0.0), x["currency"].as_str().unwrap_or("USD"));
+        let price = crate::fx::money(rates, x["price"].as_f64().unwrap_or(0.0), x["currency"].as_str().unwrap_or("USD"));
         let shop = x["shop"].as_str().unwrap_or("");
         match x["cut"].as_u64().unwrap_or(0) {
             0 => format!("{} · {shop} {price}", x["title"].as_str().unwrap_or("")),
@@ -155,9 +148,9 @@ pub fn message(cheaper: &[Value]) -> Option<(String, String)> {
     };
     match cheaper.len() {
         0 => None,
-        1 => Some((tr!("Takip ettiğin oyun ucuzladı", "A game you follow got cheaper"), line(&cheaper[0]))),
+        1 => Some((tr!("İstek listendeki oyun ucuzladı", "A game on your wishlist got cheaper"), line(&cheaper[0]))),
         n => Some((
-            tr!("Takip ettiğin {n} oyun ucuzladı", "{n} games you follow got cheaper"),
+            tr!("İstek listendeki {n} oyun ucuzladı", "{n} games on your wishlist got cheaper"),
             cheaper.iter().take(3).map(line).collect::<Vec<_>>().join("\n"),
         )),
     }

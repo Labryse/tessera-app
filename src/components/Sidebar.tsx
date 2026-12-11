@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  BarChart3, Cpu, HardDrive, Download, Gamepad2, Library, Plus, Search, Settings, ListFilter, Star, Shapes, Pencil, Trash2, Newspaper, Bookmark, Users, Tag, Tv,
+  BarChart3, Cpu, HardDrive, Download, Gamepad2, Library, Plus, Search, Settings, ListFilter, Star, Shapes, Pencil, Trash2, Newspaper, ShoppingBag, Users, Tv,
 } from 'lucide-react';
 import { Cover, Mark, useNow } from './bits';
 import { clock, elapsed, SessionBar, typicalMinutes, usually } from './Session';
@@ -9,6 +9,8 @@ import { PLATFORMS, SMART_COLLECTIONS, type PlatformId } from '../data/library';
 import { inScope } from './Library';
 import { PlatformLogo } from './PlatformLogo';
 import { SteamCollections } from './SteamCollections';
+import { BellButton } from './Bell';
+import { useWishCounts } from './StoreTabs';
 
 import { t } from '../lib/i18n';
 const sameScope = (a: Scope, b: Scope) =>
@@ -70,8 +72,8 @@ function CategoryMenu({ at, name, onRename, onClose }: { at: { x: number; y: num
 }
 
 export function Sidebar({ onSearch }: { onSearch: () => void }) {
-  const { games, route, go, collections, addCollection, renameCollection, accounts, openSettings, settings, demo, notify, wishlist, setBig } = useStore();
-  const onSale = wishlist?.items.filter((w) => w.discount > 0).length ?? 0;
+  const { games, route, go, collections, addCollection, renameCollection, accounts, openSettings, settings, demo, notify, setBig } = useStore();
+  const wish = useWishCounts();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [menuFor, setMenuFor] = useState<{ name: string; x: number; y: number } | null>(null);
@@ -120,6 +122,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
       <div className="brand" data-nav="brand">
         <Mark />
         <span className="brand-name">{t('Tessera')}</span>
+        <BellButton />
       </div>
 
       <button className="search-trigger" onClick={onSearch} data-nav="search">
@@ -135,8 +138,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
         {item(t('İstatistikler'), { name: 'stats' }, route.name === 'stats', { icon: <BarChart3 {...ic} />, k: 'stats' })}
         {games.some((g) => g.installed) && item(t('Disk alanı'), { name: 'disk' }, route.name === 'disk', { icon: <HardDrive {...ic} />, k: 'disk' })}
         {item(t('Güncellemeler'), { name: 'news' }, route.name === 'news', { icon: <Newspaper {...ic} />, k: 'news' })}
-        {(wishlist || accounts.some((a) => a.platform === 'steam')) && item(t('İstek listesi'), { name: 'wishlist' }, route.name === 'wishlist', { icon: <Bookmark {...ic} />, count: onSale || undefined, k: 'wishlist' })}
-        {item(t('Oyun ara'), { name: 'shop' }, route.name === 'shop', { icon: <Tag {...ic} />, k: 'shop' })}
+        {item(t('Mağaza'), { name: 'shop' }, route.name === 'shop' || route.name === 'wishlist', { icon: <ShoppingBag {...ic} />, count: wish.sale || undefined, k: 'shop' })}
         {(demo || accounts.some((a) => a.platform === 'steam')) && item(t('Arkadaşlar'), { name: 'friends' }, route.name === 'friends', { icon: <Users {...ic} />, k: 'friends' })}
       </nav>
 

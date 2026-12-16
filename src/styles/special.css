@@ -298,3 +298,8 @@ html.reduce-motion[data-theme='pixel'] .nav-item.is-active::before { animation: 
 .theme-mini-deco + .theme-card-foot .theme-card-name { font-family: 'Poiret One', serif; text-transform: uppercase; letter-spacing: 0.18em; }
 .theme-mini-aero + .theme-card-foot .theme-card-name { font-family: 'Segoe UI', sans-serif; font-style: italic; font-weight: 700; color: #1a86d8; }
 .theme-mini-phosphor + .theme-card-foot .theme-card-name { font-family: 'VT323', monospace; font-size: 21px; line-height: 18px; text-transform: uppercase; }
+.theme-mini-sumi + .theme-card-foot .theme-card-name { font-family: 'Shippori Mincho', serif; font-weight: 700; font-size: 15px; }
+.theme-mini-synth + .theme-card-foot .theme-card-name { font-family: 'Audiowide', sans-serif; text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; color: #ff2a8a; }
+.theme-mini-riso + .theme-card-foot .theme-card-name { font-family: 'Archivo Black', sans-serif; text-transform: uppercase; color: #1f2a5c; text-shadow: 2px 1px 0 rgba(255, 72, 176, 0.9); }
+.theme-mini-comic + .theme-card-foot .theme-card-name { font-family: 'Bangers', sans-serif; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; }
+.theme-mini-atlas + .theme-card-foot .theme-card-name { font-family: 'Oswald', sans-serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.12em; }

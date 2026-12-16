@@ -1,0 +1,125 @@
+/* ================================================================ Riso: a risograph print
+   Two inks on soft paper: fluorescent pink and medium blue, never quite lined up.
+   Titles printed twice a little apart, halftone dots, paper grain over all of it. */
+
+html[data-theme='riso'] {
+  color-scheme: light;
+  --riso-head: 'Archivo Black', 'Arial Black', 'Hanken Grotesk Variable', sans-serif;
+  --radius-sheet: 4px; --radius-card: 3px; --radius-control: 3px; --radius-cover: 2px; --radius-chip: 3px;
+  --ground: #efe8da;
+  --surface: #fbf8f1;
+  --raised: #f2ece0;
+  --active: #e8e0cf;
+  --border: #d8cdb8;
+  --rule: #e8dfcf;
+  --control: #5e6590;
+  --text: #1f2a5c;
+  --muted: #3d4677;
+  --faint: #5a6190;
+  --accent: #ff48b0;
+  --accent-ink: #1f2a5c;
+  --accent-wash: #ffd9ee;
+  --primary: #1f2a5c;
+  --primary-ink: #fbf8f1;
+  --positive: #00866a;
+  --negative: #d93a26;
+  --cover-shade: rgba(31, 42, 92, 0.2);
+  --scrim: 40, 36, 60;
+  --dark: 0;
+  --pink: #ff48b0;
+  --blue: #1f2a5c;
+  --misprint: 3px 2px 0 rgba(255, 72, 176, 0.9);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.16 0 0 0 0 0.36 0 0 0 0.11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-theme='riso'] body {
+  background-color: #efe8da;
+  background-image: var(--grain);
+  background-size: 160px 160px;
+  background-attachment: fixed;
+}
+/* a pink halftone rising from the bottom corner and a blue one from the top, away from the menu text */
+[data-theme='riso'] body::before, [data-theme='riso'] body::after {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+}
+[data-theme='riso'] body::before {
+  background: radial-gradient(circle, rgba(255, 72, 176, 0.6) 1.6px, transparent 2px) 0 0 / 11px 11px;
+  -webkit-mask-image: radial-gradient(45% 40% at 0% 100%, #000, transparent);
+  mask-image: radial-gradient(45% 40% at 0% 100%, #000, transparent);
+}
+[data-theme='riso'] body::after {
+  background: radial-gradient(circle, rgba(31, 42, 92, 0.4) 1.4px, transparent 1.8px) 0 0 / 9px 9px;
+  -webkit-mask-image: radial-gradient(40% 35% at 100% 0%, #000, transparent);
+  mask-image: radial-gradient(40% 35% at 100% 0%, #000, transparent);
+}
+[data-theme='riso'] ::selection { background: #ff48b0; color: #1f2a5c; }
+
+/* ---------------------------------------------------------------- the print */
+[data-theme='riso'] .sheet {
+  background: var(--grain) 0 0 / 160px 160px, #fbf8f1;
+  border: 2px solid #1f2a5c;
+  box-shadow: 6px 6px 0 rgba(255, 72, 176, 0.85);
+}
+[data-theme='riso'] .sheet-scroll::-webkit-scrollbar-thumb { background: #ff48b0; border-color: #fbf8f1; border-radius: 0; }
+[data-theme='riso'] .page { animation: risoPrint 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+/* the pink pass lands a moment after the blue one */
+@keyframes risoPrint { from { opacity: 0; transform: translate(-6px, 3px); } }
+
+/* ---------------------------------------------------------------- type */
+[data-theme='riso'] h1, [data-theme='riso'] .section-title, [data-theme='riso'] .sc-title, [data-theme='riso'] .panel-title,
+[data-theme='riso'] .p2-heading, [data-theme='riso'] .brand-name, [data-theme='riso'] .modal-title, [data-theme='riso'] .big-title,
+[data-theme='riso'] .record-score-value {
+  font-family: var(--riso-head); font-weight: 400; letter-spacing: -0.005em;
+}
+[data-theme='riso'] h1 { font-size: 36px; line-height: 44px; text-transform: uppercase; color: #1f2a5c; text-shadow: var(--misprint); }
+[data-theme='riso'] .section-title, [data-theme='riso'] .sc-title, [data-theme='riso'] .panel-title { font-size: 17px; text-transform: uppercase; text-shadow: 2px 1px 0 rgba(255, 72, 176, 0.7); }
+[data-theme='riso'] .brand-name { font-size: 18px; text-transform: uppercase; text-shadow: 2px 1px 0 rgba(255, 72, 176, 0.9); }
+[data-theme='riso'] .nav-heading { text-transform: uppercase; letter-spacing: 0.14em; font-weight: 800; color: #ff3aa8; }
+[data-theme='riso'] .tile-title { font-weight: 700; }
+
+/* ---------------------------------------------------------------- menu */
+[data-theme='riso'] .nav-item { border-radius: 3px; }
+[data-theme='riso'] .nav-item:hover { background: rgba(255, 72, 176, 0.14); }
+[data-theme='riso'] .nav-item.is-active { background: #ff48b0; color: #1f2a5c; font-weight: 700; box-shadow: 2px 2px 0 #1f2a5c; }
+[data-theme='riso'] .nav-item.is-active .nav-icon, [data-theme='riso'] .nav-item.is-active .nav-count { color: #1f2a5c; }
+
+/* ---------------------------------------------------------------- controls */
+[data-theme='riso'] .btn { border: 2px solid #1f2a5c; background: #fbf8f1; color: #1f2a5c; font-weight: 700; box-shadow: 2px 2px 0 #ff48b0; transition: transform 0.12s var(--ease), box-shadow 0.12s var(--ease); }
+[data-theme='riso'] .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #ff48b0; background: #fbf8f1; }
+[data-theme='riso'] .btn:active { transform: translate(1px, 1px); box-shadow: 0 0 0 #ff48b0; }
+[data-theme='riso'] .btn-ghost { border-color: transparent; box-shadow: none; background: transparent; }
+[data-theme='riso'] .btn-ghost:hover { box-shadow: none; background: rgba(255, 72, 176, 0.14); transform: none; }
+[data-theme='riso'] .btn-primary, [data-theme='riso'] .btn-accent { background: #1f2a5c; color: #fbf8f1; }
+[data-theme='riso'] .btn-primary:hover, [data-theme='riso'] .btn-accent:hover { background: #1f2a5c; filter: none; opacity: 1; }
+[data-theme='riso'] .search-trigger, [data-theme='riso'] .field { border: 2px solid #1f2a5c; background: #fbf8f1; border-radius: 3px; }
+[data-theme='riso'] .field:focus-within { box-shadow: 3px 3px 0 #ff48b0; }
+[data-theme='riso'] .field input { caret-color: #ff48b0; }
+[data-theme='riso'] .chip.is-on, [data-theme='riso'] .find-chips button[aria-pressed='true'], [data-theme='riso'] .p2-chips button[aria-pressed='true'] { background: #1f2a5c; border-color: #1f2a5c; color: #fbf8f1; }
+[data-theme='riso'] .chip.is-on .chip-n { color: #ffb3de; }
+[data-theme='riso'] .segmented { box-shadow: inset 0 0 0 2px #1f2a5c; border-radius: 3px; }
+[data-theme='riso'] .segmented button[aria-pressed='true'] { background: #ff48b0; color: #1f2a5c; }
+[data-theme='riso'] .switch { background: #fbf8f1; box-shadow: inset 0 0 0 2px #1f2a5c; }
+[data-theme='riso'] .switch-knob { background: #1f2a5c; box-shadow: none; }
+[data-theme='riso'] .switch.is-on { background: #ff48b0; }
+/* bars filled with a halftone */
+[data-theme='riso'] .progress { height: 9px; border-radius: 0; background: #e8e0cf; box-shadow: inset 0 0 0 1.5px #1f2a5c; }
+[data-theme='riso'] .progress span { border-radius: 0; background: radial-gradient(circle, #1f2a5c 1.3px, transparent 1.6px) 0 0 / 4px 4px, #ff48b0; }
+[data-theme='riso'] .rating-fill { background: #ff48b0; }
+[data-theme='riso'] .rating-seg { background: #e8e0cf; box-shadow: inset 0 0 0 1px rgba(31, 42, 92, 0.35); }
+
+/* ---------------------------------------------------------------- cards and covers */
+[data-theme='riso'] .panel, [data-theme='riso'] .fc, [data-theme='riso'] .find-cat { border: 2px solid #1f2a5c; background: #fbf8f1; }
+[data-theme='riso'] .tile-cover::after { box-shadow: inset 0 0 0 2px #1f2a5c; }
+[data-theme='riso'] .tile-hit:hover .tile-cover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #ff48b0; }
+[data-theme='riso'] .big-tile.is-focus { box-shadow: 0 0 0 3px #1f2a5c, 8px 8px 0 3px #ff48b0; }
+
+/* ---------------------------------------------------------------- windows */
+[data-theme='riso'] .modal, [data-theme='riso'] .palette, [data-theme='riso'] .ctx-menu {
+  background: var(--grain) 0 0 / 160px 160px, #fbf8f1; backdrop-filter: none; border: 2px solid #1f2a5c; border-radius: 4px;
+  box-shadow: 8px 8px 0 rgba(255, 72, 176, 0.9);
+}
+[data-theme='riso'] .modal-title { text-transform: uppercase; text-shadow: 2px 1px 0 rgba(255, 72, 176, 0.9); }
+[data-theme='riso'] .ctx-item:hover, [data-theme='riso'] .ctx-item:focus-visible, [data-theme='riso'] .palette-item.is-on { background: #ff48b0; color: #1f2a5c; }
+[data-theme='riso'] .toast { background: #1f2a5c; color: #fbf8f1; border-radius: 3px; box-shadow: 5px 5px 0 #ff48b0; }
+
+@media (prefers-reduced-motion: reduce) { [data-theme='riso'] .page { animation: none; } }
+html.reduce-motion[data-theme='riso'] .page { animation: none; }

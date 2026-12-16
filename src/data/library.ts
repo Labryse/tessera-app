@@ -111,6 +111,8 @@ export interface RomInfo {
 export interface Game {
   id: string;
   title: string;
+  /** the name the user gave it, shown instead of the store's */
+  ownTitle?: string | null;
   platform: PlatformId;
   installed: boolean;
   sizeGB: number | null;

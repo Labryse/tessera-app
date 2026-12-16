@@ -2,7 +2,7 @@
 // picker: type a name, see Steam and Wikipedia results with their covers, pick one.
 import { useEffect, useRef, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
-import { Check, FileSearch, RefreshCw, Search } from 'lucide-react';
+import { Check, FileSearch, Pencil, RefreshCw, Search } from 'lucide-react';
 import { useStore } from '../store';
 import { api, type Candidate } from '../lib/backend';
 import { Modal } from './Modal';
@@ -59,6 +59,21 @@ function CandidatePicker({ query, setQuery, picked, setPicked }: {
   );
 }
 
+/** the name the game will have in the library; the match's own name is one click away */
+function NameField({ value, onChange, picked }: { value: string; onChange: (v: string) => void; picked: Candidate | null }) {
+  return (
+    <div className="own-name">
+      <label className="field field-wide">
+        <Pencil size={14} strokeWidth={1.7} />
+        <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={tr('Kütüphanedeki adı')} aria-label={tr('Kütüphanedeki adı')} />
+      </label>
+      {picked && value.trim() !== picked.title && (
+        <button className="link link-inline small" onClick={() => onChange(picked.title)}>{tr('“{0}” adını kullan', picked.title)}</button>
+      )}
+    </div>
+  );
+}
+
 export function AddGameDialog() {
   const { addOpen, setAddOpen, refresh, notify, go } = useStore();
   const [path, setPath] = useState<string | null>(null);
@@ -66,9 +81,12 @@ export function AddGameDialog() {
   const [picked, setPicked] = useState<Candidate | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // the library name follows the match (or the search) until the user writes one
+  const [ownName, setOwnName] = useState<string | null>(null);
+  const name = ownName ?? picked?.title ?? query;
 
   const [was, setWas] = useState(addOpen);
-  if (was !== addOpen) { setWas(addOpen); if (addOpen) { setPath(null); setQuery(''); setPicked(null); setError(null); } }
+  if (was !== addOpen) { setWas(addOpen); if (addOpen) { setPath(null); setQuery(''); setPicked(null); setError(null); setOwnName(null); } }
 
   const choose = async () => {
     const p = await open({ multiple: false, directory: false, title: tr('Oyunun .exe dosyasını ya da kısayolunu seç'), filters: [{ name: 'Oyun', extensions: ['exe', 'lnk'] }] });
@@ -86,7 +104,7 @@ export function AddGameDialog() {
     if (!path) return;
     setBusy(true); setError(null);
     try {
-      const id = await api.addGame(path, picked?.title ?? (query.trim() || null), picked);
+      const id = await api.addGame(path, name.trim() || null, picked);
       await refresh();
       notify(tr('Oyun eklendi'));
       setAddOpen(false);
@@ -103,6 +121,7 @@ export function AddGameDialog() {
         <span className="muted small">{path ? tr('Değiştir') : tr('Gözat')}</span>
       </button>
       {path && <CandidatePicker query={query} setQuery={setQuery} picked={picked} setPicked={setPicked} />}
+      {path && <NameField value={name} onChange={setOwnName} picked={picked} />}
       {error && <p className="warn small" role="alert">{error}</p>}
       <div className="dialog-actions">
         <button className="btn btn-ghost" onClick={() => setAddOpen(false)} disabled={busy}>{tr('Vazgeç')}</button>
@@ -122,14 +141,16 @@ export function MatchDialog() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // the name stays as it is unless the user takes the match's
+  const [name, setName] = useState('');
   const [was, setWas] = useState<string | null>(matchFor);
-  if (was !== matchFor) { setWas(matchFor); if (matchFor && g) { setQuery(g.title); setPicked(null); setError(null); } }
+  if (was !== matchFor) { setWas(matchFor); if (matchFor && g) { setQuery(g.title); setName(g.title); setPicked(null); setError(null); } }
 
   const apply = async (c: Candidate | null) => {
     if (!g) return;
     setBusy(true); setError(null);
     try {
-      await api.rematch(g.id, c);
+      await api.rematch(g.id, c, c ? name.trim() || null : null);
       await refresh();
       notify(c ? tr('Eşleştirildi: {0}', c.title) : tr('Bilgiler temizlendi'));
       setMatchFor(null);
@@ -140,6 +161,7 @@ export function MatchDialog() {
   return (
     <Modal open={!!matchFor} onClose={busy ? undefined : () => setMatchFor(null)} label={tr('Bilgileri eşleştir')} title={tr('Bu oyun hangisi?')} size="lg" className="addgame">
       <CandidatePicker query={query} setQuery={setQuery} picked={picked} setPicked={setPicked} />
+      <NameField value={name} onChange={setName} picked={picked} />
       {error && <p className="warn small" role="alert">{error}</p>}
       <div className="dialog-actions">
         <button className="btn btn-ghost" onClick={() => apply(null)} disabled={busy}>{tr('Bilgileri temizle')}</button>

@@ -691,20 +691,24 @@ async fn match_candidates(st: State<'_, AppState>, query: String) -> Res<Vec<met
 #[tauri::command]
 async fn add_game(st: State<'_, AppState>, path: String, title: Option<String>, candidate: Option<meta::Candidate>) -> Res<String> {
     let mut f = scan::from_path(std::path::Path::new(&path), "manual").ok_or(crate::l("Bu dosya bir .exe ya da kısayol değil.", "This file is not an .exe or a shortcut."))?;
-    if let Some(t) = title.map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) {
-        f.title = t;
+    let title = title.map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+    if let Some(t) = &title {
+        f.title = t.clone();
     }
     f.guess = candidate;
     let m = meta_for_found(&st, &f, false).await;
     let c = st.db.lock().unwrap();
     let id = save_found(&c, &f, &m)?.0;
+    // a name the user wrote stays, even when the match has another ("Genesis" matched to Karos)
+    let own = title.filter(|t| m["name"].as_str().is_some_and(|n| n != t));
+    db::set_user_name(&c, &id, own.as_deref()).map_err(e)?;
     st.tracker.touch();
     Ok(id)
 }
 
 /// points an existing game at different store/Wikipedia data (or clears it)
 #[tauri::command]
-async fn rematch(st: State<'_, AppState>, id: String, candidate: Option<meta::Candidate>) -> Res<()> {
+async fn rematch(st: State<'_, AppState>, id: String, candidate: Option<meta::Candidate>, title: Option<String>) -> Res<()> {
     let (_, _, _, old) = db::game_launch(&st.db.lock().unwrap(), &id).map_err(e)?.ok_or(crate::l("Oyun bulunamadı.", "Game not found."))?;
     let mut m = match &candidate {
         Some(c) => meta::meta_for(&st.http, c).await.ok_or(crate::l("Bu eşleşmenin bilgileri alınamadı.", "Could not get the details for this match."))?,
@@ -713,8 +717,38 @@ async fn rematch(st: State<'_, AppState>, id: String, candidate: Option<meta::Ca
     if let (Some(obj), Some(l)) = (m.as_object_mut(), old["launch"].as_str()) {
         obj.insert("launch".into(), Value::String(l.into()));
     }
-    let title = m["name"].as_str().map(str::to_string);
-    db::set_meta(&st.db.lock().unwrap(), &id, title.as_deref(), &m).map_err(e)
+    let matched = m["name"].as_str().map(str::to_string);
+    let c = st.db.lock().unwrap();
+    db::set_meta(&c, &id, matched.as_deref(), &m).map_err(e)?;
+    // the name shown in the library: the user's own when it differs from the match
+    let own = title.map(|t| t.trim().to_string()).filter(|t| !t.is_empty() && matched.as_deref() != Some(t.as_str()));
+    db::set_user_name(&c, &id, own.as_deref()).map_err(e)
+}
+
+/// the folder a game is installed in, opened in Explorer
+#[tauri::command]
+fn open_install_dir(st: State<AppState>, id: String) -> Res<()> {
+    let dir: Option<String> = st.db.lock().unwrap()
+        .query_row("SELECT install_dir FROM games WHERE id = ?1", [&id], |r| r.get(0))
+        .map_err(|_| crate::l("Oyun bulunamadı.", "Game not found.").to_string())?;
+    let dir = dir.map(std::path::PathBuf::from).filter(|d| d.is_dir()).ok_or(crate::l("Kurulum klasörü bulunamadı.", "Install folder not found."))?;
+    open::that_detached(dir).map_err(e)
+}
+
+/// takes a game added by hand (or found on this PC) out of the library; store games come back with their store
+#[tauri::command]
+fn remove_game(st: State<AppState>, id: String) -> Res<()> {
+    let c = st.db.lock().unwrap();
+    let platform: String = c
+        .query_row("SELECT platform FROM games WHERE id = ?1", [&id], |r| r.get(0))
+        .map_err(|_| crate::l("Oyun bulunamadı.", "Game not found.").to_string())?;
+    if platform != "local" {
+        return Err(crate::l("Yalnızca elle eklenen oyunlar kaldırılabilir.", "Only games added by hand can be removed.").into());
+    }
+    db::delete_game(&c, &id).map_err(e)?;
+    drop(c);
+    st.tracker.touch();
+    Ok(())
 }
 
 /// a game's Steam appid, when it has one
@@ -832,6 +866,7 @@ fn shell_prefs(st: State<AppState>) -> Value {
 fn shell_set(st: State<AppState>, key: String, on: bool) -> Res<()> {
     match key.as_str() {
         "autostart" => shell::set_autostart(on),
+        "startHidden" => db::set_setting(&st.db.lock().unwrap(), &key, &json!(on)).map_err(e),
         "closeToTray" | "notifyWishlist" | "notifySessions" | "notifyTracked" | "notifyFree" => db::set_setting(&st.db.lock().unwrap(), &key, &json!(on)).map_err(e),
         _ => Err(crate::l("Bilinmeyen ayar.", "Unknown setting.").into()),
     }
@@ -1559,6 +1594,7 @@ pub fn run() {
             tracker::start(app.handle().clone());
             presence::start(app.handle().clone());
             live::listen(live_token(&app.state::<AppState>()));
+            shell::refresh_autostart();
             shell::main_window(app)?;
             shell::tray(app)?;
             shell::wishlist_watch(app.handle().clone());
@@ -1679,6 +1715,8 @@ pub fn run() {
             inbox_unread,
             inbox_clear,
             fx_rates,
+            remove_game,
+            open_install_dir,
             open_screenshots,
             profile_screenshots,
             steam_detect,

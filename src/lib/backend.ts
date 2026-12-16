@@ -97,7 +97,7 @@ export interface Friend {
   gamertag?: string | null; gamerscore?: number | null; titleId?: string | null;
 }
 /** life in the background */
-export interface ShellPrefs { closeToTray: boolean; notifyWishlist: boolean; notifySessions: boolean; notifyTracked: boolean; notifyFree: boolean; autostart: boolean }
+export interface ShellPrefs { closeToTray: boolean; notifyWishlist: boolean; notifySessions: boolean; notifyTracked: boolean; notifyFree: boolean; autostart: boolean; startHidden: boolean }
 /** a drive with games on it; bytes */
 export interface Drive { letter: string; name: string; total: number; free: number }
 /** a game given away for keeps; times in seconds */
@@ -129,12 +129,13 @@ export interface LocalSteamAccount { steamid: string; persona: string; mostRecen
 export interface SyncReport { total: number; added: number; installed: number; usedKey: boolean; localData: boolean; warning: string | null }
 
 /** the parts of a game that are the user's own and survive every sync */
-export type UserData = Pick<Game, 'status' | 'rating' | 'axes' | 'favorite' | 'tags' | 'collections' | 'notes' | 'review' | 'art' | 'finishedAt'>;
+export type UserData = Pick<Game, 'status' | 'rating' | 'axes' | 'favorite' | 'tags' | 'collections' | 'notes' | 'review' | 'art' | 'finishedAt'> & { name?: string | null };
 export const userData = (g: Game): UserData => ({
   status: g.status, rating: g.rating, axes: g.axes, favorite: g.favorite, tags: g.tags, collections: g.collections, notes: g.notes,
   review: g.review ?? null,
   art: g.art ?? null,
   finishedAt: g.finishedAt ?? null,
+  name: g.ownTitle ?? null,
 });
 
 export const api = {
@@ -221,7 +222,9 @@ export const api = {
   importFound: (items: Found[]) => invoke<number>('import_found', { items }),
   matchCandidates: (query: string) => invoke<Candidate[]>('match_candidates', { query }),
   addGame: (path: string, title: string | null, candidate: Candidate | null) => invoke<string>('add_game', { path, title, candidate }),
-  rematch: (id: string, candidate: Candidate | null) => invoke<void>('rematch', { id, candidate }),
+  rematch: (id: string, candidate: Candidate | null, title: string | null) => invoke<void>('rematch', { id, candidate, title }),
+  removeGame: (id: string) => invoke<void>('remove_game', { id }),
+  openInstallDir: (id: string) => invoke<void>('open_install_dir', { id }),
   retroSystems: () => invoke<RetroSystem[]>('retro_systems'),
   listEmulators: () => invoke<Emulator[]>('list_emulators'),
   detectEmulators: () => invoke<FoundEmu[]>('detect_emulators'),
@@ -339,7 +342,8 @@ export function fromRow(r: GameRow): Game {
   const rel = typeof m.release === 'number' && m.release > 0 ? new Date(m.release * 1000) : null;
   return {
     id: r.id,
-    title: r.title,
+    title: (typeof u.name === 'string' && u.name.trim()) || r.title,
+    ownTitle: typeof u.name === 'string' && u.name.trim() ? u.name : null,
     platform: r.platform as PlatformId,
     installed: r.installed,
     sizeGB: r.sizeBytes ? r.sizeBytes / 1024 ** 3 : null,

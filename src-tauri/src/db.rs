@@ -225,6 +225,20 @@ pub fn set_user(c: &Connection, id: &str, user: &Value) -> rusqlite::Result<()> 
     Ok(())
 }
 
+/// the name the user gave a game, kept over the store's (None goes back to the store's)
+pub fn set_user_name(c: &Connection, id: &str, name: Option<&str>) -> rusqlite::Result<()> {
+    let old: Option<String> = c.query_row("SELECT user_json FROM games WHERE id = ?1", params![id], |r| r.get(0)).optional()?.flatten();
+    let mut u = old.and_then(|s| serde_json::from_str::<Value>(&s).ok()).filter(Value::is_object).unwrap_or_else(|| serde_json::json!({}));
+    u["name"] = name.map(|n| Value::String(n.to_string())).unwrap_or(Value::Null);
+    set_user(c, id, &u)
+}
+
+/// takes a game out of the library, with its play sessions
+pub fn delete_game(c: &Connection, id: &str) -> rusqlite::Result<usize> {
+    c.execute("DELETE FROM sessions WHERE game_id = ?1", params![id])?;
+    c.execute("DELETE FROM games WHERE id = ?1", params![id])
+}
+
 
 pub fn cache_get(c: &Connection, key: &str, max_age_secs: i64) -> Option<Value> {
     c.query_row(
@@ -290,6 +304,33 @@ pub fn set_setting(c: &Connection, key: &str, v: &Value) -> rusqlite::Result<()>
 #[cfg(test)]
 mod sync_tests {
     use super::*;
+
+    #[test]
+    fn own_name_survives_a_sync_and_removing_takes_the_sessions() {
+        let c = open(Path::new(":memory:")).unwrap();
+        crate::tracker::schema(&c).unwrap();
+        let meta = serde_json::json!({ "name": "Karos" });
+        let g = SyncedGame {
+            id: "local:g", platform: "local", external_id: "g", title: "Karos", installed: true, install_dir: None,
+            size_bytes: None, playtime_min: 0, last_played: None, meta: &meta,
+        };
+        upsert_synced(&c, &g).unwrap();
+        set_user(&c, "local:g", &serde_json::json!({ "rating": 0 })).unwrap();
+        set_user_name(&c, "local:g", Some("Genesis")).unwrap();
+        upsert_synced(&c, &g).unwrap();
+        let u: String = c.query_row("SELECT user_json FROM games WHERE id = 'local:g'", [], |r| r.get(0)).unwrap();
+        let u: Value = serde_json::from_str(&u).unwrap();
+        assert_eq!(u["name"], "Genesis");
+        assert_eq!(u["rating"], 0);
+        set_user_name(&c, "local:g", None).unwrap();
+        let u: String = c.query_row("SELECT user_json FROM games WHERE id = 'local:g'", [], |r| r.get(0)).unwrap();
+        assert!(serde_json::from_str::<Value>(&u).unwrap()["name"].is_null());
+
+        c.execute("INSERT INTO sessions (game_id, start, end, open) VALUES ('local:g', 1, 100, 0)", []).unwrap();
+        assert_eq!(delete_game(&c, "local:g").unwrap(), 1);
+        let left: i64 = c.query_row("SELECT COUNT(*) FROM sessions", [], |r| r.get(0)).unwrap();
+        assert_eq!(left, 0);
+    }
 
     #[test]
     fn a_store_sync_keeps_scores_found_later() {

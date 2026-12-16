@@ -1,0 +1,132 @@
+/* ================================================================ Sumi: ink on washi paper
+   Rice paper with fibres, black ink, one vermilion seal. Titles in a brush-cut
+   serif with a stroke beneath, pages that soak in like ink, a seal on the name. */
+
+html[data-theme='sumi'] {
+  color-scheme: light;
+  --mincho: 'Shippori Mincho', 'Yu Mincho', 'Hiragino Mincho ProN', Georgia, serif;
+  --radius-sheet: 6px; --radius-card: 4px; --radius-cover: 3px; --radius-control: 4px; --radius-chip: 3px;
+  --ground: #e6dcc8;
+  --surface: #f7f2e7;
+  --raised: #efe7d6;
+  --active: #e3d8c2;
+  --border: #cdbfa3;
+  --rule: #e0d5bf;
+  --control: #6b6255;
+  --text: #1c1a17;
+  --muted: #4a443b;
+  --faint: #6b6255;
+  --accent: #b8321f;
+  --accent-ink: #fff8ef;
+  --accent-wash: #f2d8cc;
+  --primary: #1c1a17;
+  --primary-ink: #f7f2e7;
+  --positive: #4f6b3a;
+  --negative: #b8321f;
+  --cover-shade: rgba(28, 26, 23, 0.2);
+  --scrim: 40, 32, 20;
+  --dark: 0;
+  /* paper fibres, drawn once and laid over the paper */
+  --washi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.09' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.27 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  /* a brush stroke, heavy at the start and dry at the end */
+  --stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath d='M2 8 C 30 2, 70 3, 120 6 S 185 9, 198 7 L 196 9 C 150 12, 90 13, 40 12 S 6 12, 2 8 Z' fill='%231c1a17'/%3E%3C/svg%3E");
+}
+[data-theme='sumi'] body {
+  background-color: #e6dcc8;
+  /* an ensō in the corner and a pale wash of ink across the paper */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M150 40 C 120 14, 60 18, 36 60 C 12 104, 40 168, 100 172 C 160 176, 186 120, 170 78 C 164 62, 156 52, 146 46' fill='none' stroke='%231c1a17' stroke-width='14' stroke-linecap='round' opacity='0.07'/%3E%3C/svg%3E"),
+    var(--washi),
+    radial-gradient(55% 45% at 88% 8%, rgba(28, 26, 23, 0.1), transparent 70%),
+    radial-gradient(60% 50% at 0% 100%, rgba(184, 50, 31, 0.06), transparent 70%);
+  background-size: 420px 420px, 220px 220px, auto, auto;
+  background-position: calc(100% + 90px) calc(100% + 70px), 0 0, 0 0, 0 0;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat;
+  background-attachment: fixed;
+}
+[data-theme='sumi'] ::selection { background: #b8321f; color: #fff8ef; }
+
+/* ---------------------------------------------------------------- the paper */
+[data-theme='sumi'] .sheet {
+  background: var(--washi) 0 0 / 220px 220px, #f7f2e7;
+  border: 1px solid #d6c9ae;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 18px 40px -24px rgba(60, 45, 20, 0.45);
+}
+[data-theme='sumi'] .sheet-scroll::-webkit-scrollbar-thumb { background: #cdbfa3; border-color: #f7f2e7; }
+[data-theme='sumi'] .sheet-scroll::-webkit-scrollbar-thumb:hover { background: #1c1a17; }
+/* pages soak into the paper */
+[data-theme='sumi'] .page { animation: sumiSoak 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+@keyframes sumiSoak { from { opacity: 0; filter: blur(4px); transform: translateY(4px); } }
+
+/* ---------------------------------------------------------------- type */
+[data-theme='sumi'] h1, [data-theme='sumi'] .section-title, [data-theme='sumi'] .sc-title, [data-theme='sumi'] .panel-title,
+[data-theme='sumi'] .p2-heading, [data-theme='sumi'] .brand-name, [data-theme='sumi'] .modal-title, [data-theme='sumi'] .big-title,
+[data-theme='sumi'] .tile-title, [data-theme='sumi'] .fc-title, [data-theme='sumi'] .record-score-value {
+  font-family: var(--mincho); letter-spacing: 0.01em;
+}
+[data-theme='sumi'] h1 { font-size: 34px; line-height: 44px; font-weight: 700; position: relative; padding-bottom: 12px; }
+[data-theme='sumi'] .title-row h1::after {
+  content: ''; position: absolute; left: -4px; bottom: 0; width: min(100%, 220px); height: 10px;
+  background: var(--stroke) center / 100% 100% no-repeat; opacity: 0.9;
+}
+[data-theme='sumi'] .section-title, [data-theme='sumi'] .sc-title, [data-theme='sumi'] .panel-title { font-weight: 700; font-size: 19px; }
+[data-theme='sumi'] .tile-title, [data-theme='sumi'] .fc-title { font-weight: 600; }
+[data-theme='sumi'] .nav-heading { letter-spacing: 0.18em; text-transform: uppercase; font-size: 10.5px; color: #8a7f6d; }
+/* a vermilion seal after the name */
+[data-theme='sumi'] .brand-name { font-weight: 700; font-size: 19px; display: inline-flex; align-items: center; gap: 9px; }
+[data-theme='sumi'] .brand-name::after {
+  content: ''; width: 14px; height: 14px; border-radius: 3px; transform: rotate(-4deg);
+  background: #b8321f; box-shadow: inset 0 0 0 2px #b8321f, inset 0 0 0 3px #f2d8cc;
+}
+
+/* ---------------------------------------------------------------- menu */
+[data-theme='sumi'] .nav-item { border-radius: 4px; }
+[data-theme='sumi'] .nav-item:hover { background: rgba(28, 26, 23, 0.05); }
+[data-theme='sumi'] .nav-item.is-active { background: rgba(28, 26, 23, 0.07); color: #1c1a17; box-shadow: inset 3px 0 0 #b8321f; }
+[data-theme='sumi'] .nav-item.is-active .nav-icon { color: #b8321f; }
+
+/* ---------------------------------------------------------------- controls */
+[data-theme='sumi'] .btn { border-radius: 4px; background: transparent; border: 1px solid rgba(28, 26, 23, 0.32); color: #1c1a17; }
+[data-theme='sumi'] .btn:hover { background: rgba(28, 26, 23, 0.06); border-color: #1c1a17; }
+[data-theme='sumi'] .btn-ghost { border-color: transparent; }
+[data-theme='sumi'] .btn-primary { background: #1c1a17; border-color: #1c1a17; color: #f7f2e7; }
+[data-theme='sumi'] .btn-accent { background: #b8321f; border-color: #b8321f; color: #fff8ef; }
+[data-theme='sumi'] .btn-primary:hover { background: #b8321f; border-color: #b8321f; color: #fff8ef; filter: none; opacity: 1; }
+[data-theme='sumi'] .btn-accent:hover { background: #9d2a19; border-color: #9d2a19; filter: none; opacity: 1; }
+[data-theme='sumi'] .search-trigger { background: rgba(255, 255, 255, 0.45); border: 1px solid #d6c9ae; }
+[data-theme='sumi'] .field { background: rgba(255, 255, 255, 0.5); border-color: #d6c9ae; }
+[data-theme='sumi'] .field:focus-within { border-color: #1c1a17; }
+[data-theme='sumi'] .field input { caret-color: #b8321f; }
+[data-theme='sumi'] .chip.is-on, [data-theme='sumi'] .find-chips button[aria-pressed='true'], [data-theme='sumi'] .p2-chips button[aria-pressed='true'] { background: #1c1a17; border-color: #1c1a17; color: #f7f2e7; }
+[data-theme='sumi'] .segmented button[aria-pressed='true'] { background: #1c1a17; color: #f7f2e7; }
+/* an ink drop that moves along a drawn line */
+[data-theme='sumi'] .switch { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(28, 26, 23, 0.45); }
+[data-theme='sumi'] .switch-knob { background: #1c1a17; box-shadow: none; }
+[data-theme='sumi'] .switch.is-on { background: #b8321f; box-shadow: none; }
+[data-theme='sumi'] .switch.is-on .switch-knob { background: #fff8ef; }
+/* bars as a brush stroke */
+[data-theme='sumi'] .progress { height: 7px; border-radius: 1px 7px 7px 1px; background: #e3d8c2; }
+[data-theme='sumi'] .progress span { border-radius: 1px 8px 8px 1px; background: linear-gradient(90deg, #1c1a17 0%, #1c1a17 80%, #3d3830 100%); }
+[data-theme='sumi'] .rating-fill { background: #b8321f; }
+[data-theme='sumi'] .rating-seg { background: #e3d8c2; }
+
+/* ---------------------------------------------------------------- cards and covers */
+[data-theme='sumi'] .panel { background: rgba(255, 255, 255, 0.35); border-color: #ddd0b6; }
+[data-theme='sumi'] .fc, [data-theme='sumi'] .find-cat { background: rgba(255, 255, 255, 0.4); border-color: #ddd0b6; }
+[data-theme='sumi'] .tile-cover { box-shadow: 0 10px 22px -14px rgba(40, 30, 15, 0.6); }
+[data-theme='sumi'] .tile-cover::after { box-shadow: inset 0 0 0 1px rgba(28, 26, 23, 0.12); }
+[data-theme='sumi'] .tile-hit:hover .tile-cover { box-shadow: 0 18px 30px -14px rgba(40, 30, 15, 0.7), 0 0 0 1px #1c1a17; }
+[data-theme='sumi'] .big-tile.is-focus { box-shadow: 0 0 0 2px #b8321f, 0 16px 40px -12px rgba(40, 30, 15, 0.6); }
+
+/* ---------------------------------------------------------------- windows */
+[data-theme='sumi'] .modal, [data-theme='sumi'] .palette, [data-theme='sumi'] .ctx-menu {
+  background: var(--washi) 0 0 / 220px 220px, #f7f2e7; backdrop-filter: none; border: 1px solid #cdbfa3;
+  box-shadow: 0 30px 70px -24px rgba(40, 30, 15, 0.55);
+}
+[data-theme='sumi'] .modal { border-radius: 6px; }
+[data-theme='sumi'] .modal-title { font-weight: 700; font-size: 20px; }
+[data-theme='sumi'] .ctx-item:hover, [data-theme='sumi'] .ctx-item:focus-visible, [data-theme='sumi'] .palette-item.is-on { background: rgba(28, 26, 23, 0.07); box-shadow: inset 2px 0 0 #b8321f; }
+[data-theme='sumi'] .toast { background: #1c1a17; color: #f7f2e7; border-radius: 4px; box-shadow: inset 4px 0 0 #b8321f, 0 14px 34px -12px rgba(40, 30, 15, 0.6); }
+
+@media (prefers-reduced-motion: reduce) { [data-theme='sumi'] .page { animation: none; } }
+html.reduce-motion[data-theme='sumi'] .page { animation: none; }

@@ -9,7 +9,10 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_notification::NotificationExt;
 
+/// old starts with Windows were always hidden in the tray
 pub const HIDDEN_ARG: &str = "--hidden";
+/// a start with Windows: the window opens unless the user chose the tray
+pub const AUTO_ARG: &str = "--autostart";
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_NAME: &str = "Tessera";
 
@@ -26,14 +29,21 @@ pub fn prefs(st: &AppState) -> Value {
         "notifyTracked": pref(st, "notifyTracked"),
         "notifyFree": pref(st, "notifyFree"),
         "autostart": autostart_on(),
+        "startHidden": start_hidden(st),
     })
+}
+
+/// a start with Windows goes to the tray only when the user asked for that
+fn start_hidden(st: &AppState) -> bool {
+    db::setting(&st.db.lock().unwrap(), "startHidden").and_then(|v| v.as_bool()).unwrap_or(false)
 }
 
 // ---------------------------------------------------------------- the window
 
 /// the main window, made here so a start with Windows can stay hidden (and quiet)
 pub fn main_window(app: &tauri::App) -> tauri::Result<()> {
-    let hidden = std::env::args().any(|a| a == HIDDEN_ARG);
+    let auto = std::env::args().any(|a| a == AUTO_ARG || a == HIDDEN_ARG);
+    let hidden = auto && start_hidden(&app.state::<AppState>());
     let conf = app.config().app.windows.iter().find(|w| w.label == "main").cloned().expect("main window in tauri.conf.json");
     let win = WebviewWindowBuilder::from_config(app.handle(), &conf)?
         .visible(!hidden)
@@ -221,12 +231,20 @@ pub fn autostart_on() -> bool {
     run_key().and_then(|k| k.get_value::<String, _>(RUN_NAME).ok()).is_some()
 }
 
-/// starts hidden in the tray when Windows starts
+/// when start with Windows is on, points it at this copy of Tessera again (after an
+/// update or a move the old line could name a file that is gone)
+pub fn refresh_autostart() {
+    if autostart_on() {
+        let _ = set_autostart(true);
+    }
+}
+
+/// starts Tessera when Windows starts (the window, or the tray when the user chose that)
 pub fn set_autostart(on: bool) -> Result<(), String> {
     let k = run_key().ok_or(crate::l("Başlangıç ayarı açılamadı.", "Could not open the startup setting."))?;
     if on {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        k.set_value(RUN_NAME, &format!("\"{}\" {HIDDEN_ARG}", exe.display())).map_err(|e| e.to_string())
+        k.set_value(RUN_NAME, &format!("\"{}\" {AUTO_ARG}", exe.display())).map_err(|e| e.to_string())
     } else {
         match k.delete_value(RUN_NAME) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),

@@ -228,3 +228,34 @@
   .bell.is-hot svg, .bell-panel, .bell-item { animation: none; }
 }
 html.reduce-motion .bell.is-hot svg, html.reduce-motion .bell-panel, html.reduce-motion .bell-item { animation: none; }
+
+/* removing a game added by hand: the second press removes it */
+.icon-btn.is-danger { color: var(--negative); background: color-mix(in srgb, var(--negative) 16%, transparent); }
+/* the name a game keeps in the library, in the add and match dialogs */
+.own-name { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.own-name .field { flex: 1 1 260px; }
+
+/* Metacritic score on a cover, in Metacritic's colours */
+.mc-badge {
+  display: inline-grid; place-items: center; min-width: 30px; height: 26px; padding: 0 6px;
+  border-radius: min(var(--radius-control), 6px); font-size: 13px; font-weight: 750; line-height: 1;
+  color: #fff; background: #555; font-variant-numeric: tabular-nums;
+}
+.mc-badge.is-good { background: #2f9e44; }
+.mc-badge.is-mixed { background: #e0a800; color: #1d1600; }
+.mc-badge.is-bad { background: #d64545; }
+.mc-badge.is-none { background: rgba(0, 0, 0, 0.55); color: rgba(255, 255, 255, 0.75); font-weight: 600; }
+.tile-cover .mc-badge { position: absolute; top: 8px; left: 8px; z-index: 2; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+td .mc-badge { min-width: 28px; height: 22px; font-size: 12px; }
+
+/* which theme is the day one and which the night one, when following Windows */
+.theme-card { position: relative; }
+.theme-slot {
+  position: absolute; top: 16px; right: 16px; z-index: 2; display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 650; font-family: var(--font); text-transform: none; letter-spacing: 0;
+  background: rgba(0, 0, 0, 0.62); color: #fff; backdrop-filter: blur(6px);
+}
+/* a quick score in the game menu */
+.ctx-rating { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 10px 8px; }
+.ctx-rating .rating-sm .rating-seg { width: 13px; height: 8px; }
+.ctx-rating .num { min-width: 24px; text-align: right; font-size: 12px; color: var(--muted); }

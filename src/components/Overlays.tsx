@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Check, CornerDownLeft, Shuffle, Download, ExternalLink, Heart, Palette, Play, Search, Settings, SquareArrowOutUpRight, SquarePen } from 'lucide-react';
+import { Check, CornerDownLeft, Shuffle, Download, ExternalLink, FolderOpen, Heart, Palette, Play, Search, Settings, SquareArrowOutUpRight, SquarePen, Trash2 } from 'lucide-react';
 import { useStore, THEMES } from '../store';
 import { PLATFORMS, STATUSES, statusLabel, type Game } from '../data/library';
-import { Cover } from './bits';
+import { Cover, RatingBar } from './bits';
+import { api } from '../lib/backend';
+import { score } from '../lib/format';
 import { Modal } from './Modal';
 import { openStore } from './Stores';
 
@@ -76,13 +78,15 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
 /** right-click on a game: the things you'd want, nothing from the browser */
 export function GameMenu() {
-  const { menu, closeMenu, byId, launch, go, update, demo, notify, setMatchFor, collections, fileGames } = useStore();
+  const { menu, closeMenu, byId, launch, go, update, demo, notify, setMatchFor, collections, fileGames, removeGame } = useStore();
+  const [sure, setSure] = useState(false);
   const manual = collections.filter((c) => !c.filter);
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const g = menu ? byId.get(menu.id) : undefined;
 
   useLayoutEffect(() => {
+    setSure(false);
     if (!menu || !ref.current) { setPos(null); return; }
     const r = ref.current.getBoundingClientRect();
     setPos({
@@ -135,7 +139,17 @@ export function GameMenu() {
           <SquarePen size={15} strokeWidth={1.7} /> {tr('Bilgileri eşleştir')}
         </button>
       )}
+      {g.installed && g.installDir && !demo && (
+        <button role="menuitem" className="ctx-item" onClick={act(() => api.openInstallDir(g.id).catch((x) => notify(String(x))))}>
+          <FolderOpen size={15} strokeWidth={1.7} /> {tr('Kurulum klasörünü aç')}
+        </button>
+      )}
       <div className="ctx-sep" />
+      <div className="ctx-label">{tr('Puanın')}</div>
+      <div className="ctx-rating">
+        <RatingBar size="sm" value={g.rating} onChange={(v) => update(g.id, { rating: v })} />
+        <span className="num">{g.rating != null ? score(g.rating) : '–'}</span>
+      </div>
       <div className="ctx-label">{tr('Durum')}</div>
       <div className="ctx-status">
         {STATUSES.map((s) => (
@@ -159,6 +173,20 @@ export function GameMenu() {
               );
             })}
           </div>
+        </>
+      )}
+      {g.platform === 'local' && !demo && (
+        <>
+          <div className="ctx-sep" />
+          {sure ? (
+            <button role="menuitem" className="ctx-item ctx-danger" onClick={act(() => void removeGame(g.id))}>
+              <Trash2 size={15} strokeWidth={1.7} /> {tr('Evet, kaldır · dosyalar silinmez')}
+            </button>
+          ) : (
+            <button role="menuitem" className="ctx-item" onClick={() => setSure(true)}>
+              <Trash2 size={15} strokeWidth={1.7} /> {tr('Kütüphaneden kaldır')}
+            </button>
+          )}
         </>
       )}
     </div>

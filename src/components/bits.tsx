@@ -194,9 +194,15 @@ export function RatingBar({ value, onChange, size = 'md', onHover }: { value: nu
         if (!onChange) return;
         if (e.key === 'ArrowRight') onChange(Math.min(10, (value ?? 0) + 0.5));
         if (e.key === 'ArrowLeft') onChange(Math.max(0, (value ?? 0) - 0.5));
+        if (e.key === 'Home') onChange(0);
+        if (e.key === 'Delete' || e.key === 'Backspace') onChange(null);
       }}
       onMouseLeave={() => setHover(null)}
     >
+      {onChange && (
+        <span className={`rating-zero ${(hover ?? value) === 0 ? 'is-on' : ''}`} title={tr('0 puan')}
+          onMouseMove={() => setHover(0)} onClick={() => onChange(value === 0 ? null : 0)} />
+      )}
       {Array.from({ length: 10 }, (_, i) => {
         const fill = Math.max(0, Math.min(1, shown - i));
         return (

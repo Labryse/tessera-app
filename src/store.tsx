@@ -70,9 +70,9 @@ const readPrefs = (): Prefs => {
 
 export interface GameMenu { x: number; y: number; id: string }
 
-export type ThemeId = 'graphite' | 'linen' | 'abyss' | 'sorbet' | 'ember' | 'aero' | 'pixel' | 'classic' | 'phosphor' | 'blueprint' | 'notebook' | 'deco';
+export type ThemeId = 'graphite' | 'linen' | 'abyss' | 'sorbet' | 'ember' | 'aero' | 'pixel' | 'classic' | 'phosphor' | 'blueprint' | 'notebook' | 'deco' | 'sumi' | 'synth' | 'riso' | 'comic' | 'atlas';
 
-export const isLightTheme = (t: ThemeId) => t === 'linen' || t === 'sorbet' || t === 'aero' || t === 'notebook' || t === 'classic';
+export const isLightTheme = (t: ThemeId) => t === 'linen' || t === 'sorbet' || t === 'aero' || t === 'notebook' || t === 'classic' || t === 'sumi' || t === 'riso' || t === 'comic';
 export const THEMES: { id: ThemeId; name: string; note: string; swatch: [string, string, string]; special?: true }[] = [
   { id: 'graphite', name: tr('Graphite'), note: tr('Koyu, nötr'), swatch: ['#141414', '#2a2a2a', '#a9bdd1'] },
   { id: 'linen', name: tr('Linen'), note: tr('Açık, kâğıt'), swatch: ['#efeeeb', '#e2e0dc', '#3a6585'] },
@@ -86,6 +86,11 @@ export const THEMES: { id: ThemeId; name: string; note: string; swatch: [string,
   { id: 'blueprint', name: tr('Blueprint'), note: tr('Teknik çizim'), swatch: ['#0b3563', '#f2f7ff', '#ffe07a'], special: true },
   { id: 'notebook', name: tr('Defter'), note: tr('Elle yazılmış, çizgili kâğıt'), swatch: ['#fdfbf3', '#2f5fd0', '#ffe86b'], special: true },
   { id: 'deco', name: tr('Deco'), note: tr('Siyah lake, altın'), swatch: ['#0a0a0c', '#1a191c', '#d4af37'], special: true },
+  { id: 'sumi', name: tr('Sumi'), note: tr('Pirinç kâğıdında mürekkep'), swatch: ['#e6dcc8', '#1c1a17', '#b8321f'], special: true },
+  { id: 'synth', name: tr('Synthwave'), note: tr('Neon gece, ızgara ve gün batımı'), swatch: ['#0d0221', '#ff2a8a', '#2de2e6'], special: true },
+  { id: 'riso', name: tr('Riso'), note: tr('İki mürekkepli baskı, tam oturmamış'), swatch: ['#efe8da', '#ff48b0', '#1f2a5c'], special: true },
+  { id: 'comic', name: tr('Çizgi roman'), note: tr('Kalın mürekkep, noktalı baskı, konuşma balonları'), swatch: ['#ffd23f', '#e63946', '#111111'], special: true },
+  { id: 'atlas', name: tr('Atlas'), note: tr('Topoğrafik harita, eş yükselti çizgileri'), swatch: ['#0f170f', '#2f4630', '#f2a541'], special: true },
 ];
 
 interface Store {
@@ -97,6 +102,9 @@ interface Store {
   back: () => void;
   theme: ThemeId;
   setTheme: (t: ThemeId) => void;
+  /** a light and a dark theme that follow Windows' own light or dark mode */
+  themeAuto: ThemeAuto | null;
+  setThemeAuto: (v: ThemeAuto | null) => void;
   launch: (g: Game) => void;
   toast: string | null;
   /** with a list, "Ne oynasam?" picks only among those games (a category, a filtered view) */
@@ -133,6 +141,8 @@ interface Store {
   wishlist: WishData | null;
   /** asks Steam again (at most every six hours unless forced) and tells what went on sale */
   refreshWishlist: (force?: boolean) => Promise<void>;
+  /** takes a game added by hand out of the library */
+  removeGame: (id: string) => Promise<void>;
   /** the bell: sales, releases, cheaper wishes and free games, newest first */
   inbox: Note[];
   /** ticks one note off (all of them without an id) */
@@ -209,6 +219,16 @@ function routeFromHash(): Route[] {
   if (kind === 'platform' && id) return [{ name: 'library', scope: { kind: 'platform', id: id as PlatformId } }];
   return [];
 }
+
+export interface ThemeAuto { light: ThemeId; dark: ThemeId }
+const readAuto = (): ThemeAuto | null => {
+  try {
+    const v = JSON.parse(localStorage.getItem('tessera.themeAuto') ?? 'null') as ThemeAuto | null;
+    if (v && THEMES.some((t) => t.id === v.light) && THEMES.some((t) => t.id === v.dark)) return v;
+  } catch { /* storage unavailable */ }
+  return null;
+};
+export const systemDark = () => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true;
 
 const readTheme = (): ThemeId => {
   const q = new URLSearchParams(window.location.search).get('theme') as ThemeId | null;
@@ -297,6 +317,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     else apply();
     try { localStorage.setItem('tessera.theme', t); } catch { /* ignore */ }
   }, []);
+
+  // follows Windows: applied at start and whenever the system switches; picking a
+  // theme in between shows it until the next switch
+  const [themeAuto, setThemeAutoState] = useState<ThemeAuto | null>(readAuto);
+  const autoRef = useRef(themeAuto);
+  const setThemeAuto = useCallback((v: ThemeAuto | null) => {
+    autoRef.current = v;
+    setThemeAutoState(v);
+    try { if (v) localStorage.setItem('tessera.themeAuto', JSON.stringify(v)); else localStorage.removeItem('tessera.themeAuto'); } catch { /* ignore */ }
+    if (v) setTheme(systemDark() ? v.dark : v.light);
+  }, [setTheme]);
+  const following = !!themeAuto;
+  useEffect(() => {
+    if (!following || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const pick = () => { const a = autoRef.current; if (a) setTheme(mq.matches ? a.dark : a.light); };
+    if (!new URLSearchParams(window.location.search).get('theme')) pick();
+    mq.addEventListener('change', pick);
+    return () => mq.removeEventListener('change', pick);
+  }, [following, setTheme]);
 
   const toastTimer = useRef<number | undefined>(undefined);
   const notify = useCallback((msg: string) => {
@@ -506,6 +546,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const t = window.setTimeout(() => { api.takeStartupNote().then((n) => { if (n) notify(n); }).catch(() => {}); }, 3500);
     return () => window.clearTimeout(t);
   }, [notify]);
+  const removeGame = useCallback(async (id: string) => {
+    const title = byId.get(id)?.title ?? '';
+    try {
+      await api.removeGame(id);
+      if (route.name === 'game' && route.id === id) back();
+      await refresh();
+      notify(tr('{0} kütüphaneden kaldırıldı', title));
+    } catch (e) { notify(String(e)); }
+  }, [byId, route, back, refresh, notify]);
   // the bell's notes, and the dollar rates prices are shown with
   const [inbox, setInbox] = useState<Note[]>(() => (isDesktop ? [] : sampleInbox()));
   const [fxAt, setFxAt] = useState(0);
@@ -571,13 +620,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [matchFor, setMatchFor] = useState<string | null>(null);
 
   const value: Store = {
-    games, byId, update, route, go, back, theme, setTheme, launch, toast,
+    games, byId, update, route, go, back, theme, setTheme, themeAuto, setThemeAuto, launch, toast,
     pickerOpen, pickerScope, openPicker: (among?: PickerScope) => { setPickerScope(among ?? null); setPickerOpen(true); }, closePicker: () => setPickerOpen(false),
     collections, addCollection, renameCollection, removeCollection, setCollectionFilter, fileGames, backupExtra, applyBackupExtra, notify, accounts, refresh, loaded, demo: !isDesktop,
     settings, openSettings, closeSettings, prefs, setPref,
     menu, openMenu: setMenu, closeMenu: () => setMenu(null),
     splashKey, replaySplash: () => setSplashKey((k) => k + 1), big, setBig,
-    playing, trackAll, setTrackAll, wishlist, refreshWishlist, inbox, readNote, unreadNote, clearNotes, reloadInbox, fxAt,
+    removeGame, playing, trackAll, setTrackAll, wishlist, refreshWishlist, inbox, readNote, unreadNote, clearNotes, reloadInbox, fxAt,
     scanOpen, setScanOpen, addOpen, setAddOpen, matchFor, setMatchFor,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

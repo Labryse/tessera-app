@@ -16,6 +16,7 @@ import {
   EMPTY_FILTERS, GROUPS, SORTS, activeCount, groupGames, matches, primaryGenre, sortGames, withDefaults, type Filters, type GroupId, type SortId,
 } from '../lib/filters';
 import { AddAllToCategory, FilterPanel, FilterPills, SaveAsDynamic } from './FilterPanel';
+import { Modal } from './Modal';
 import { useLayout } from '../lib/layout';
 
 import { t as tr, locale } from '../lib/i18n';
@@ -110,6 +111,8 @@ export function LibraryView({ scope }: { scope: Scope }) {
     return sortGames(list, vp.sort, vp.asc);
   }, [scoped, f, vp.sort, vp.asc, q]);
   const groups = useMemo(() => groupGames(shown, vp.group), [shown, vp.group]);
+  // grouped or sorted by Metacritic: every cover carries its exact score
+  const byScore = vp.group === 'metacritic' || vp.sort === 'metacritic';
 
   const { title, sub } = scopeTitle(scope, collections);
   const inCategory = saved ? shown : scoped;
@@ -229,7 +232,14 @@ export function LibraryView({ scope }: { scope: Scope }) {
           </div>
         </div>
 
-        {panel && <FilterPanel base={scoped} f={f} set={setF} />}
+        <Modal open={panel} onClose={() => setPanel(false)} label={tr('Filtreler')} size="xl" className="fmodal"
+          title={<>{tr('Filtreler')}{nActive > 0 && <span className="btn-badge">{nActive}</span>}</>}>
+          <div className="fmodal-body"><FilterPanel base={scoped} f={f} set={setF} /></div>
+          <div className="dialog-actions fmodal-foot">
+            {nActive > 0 && <button className="btn btn-ghost" onClick={() => setF(saved ? { ...EMPTY_FILTERS } : EMPTY_FILTERS)}>{tr('Filtreleri temizle')}</button>}
+            <button className="btn btn-primary" onClick={() => setPanel(false)}>{tr('{0} oyunu göster', shown.length)}</button>
+          </div>
+        </Modal>
 
         {(nActive > 0 || q || changed) && (
           <FilterPills f={f} set={setF} onClear={clear} shown={shown}>
@@ -262,6 +272,7 @@ export function LibraryView({ scope }: { scope: Scope }) {
                     <span className="tile-cover">
                       {wide && g.header ? <img className="cover-img" src={g.header} alt="" loading="lazy" decoding="async" /> : <Cover game={g} />}
                       {live.has(g.id) && <TileSession g={g} since={live.get(g.id)!} />}
+                      {byScore && <McBadge n={g.metacritic} />}
                     </span>
                   </button>
                   <button className="tile-play" onClick={() => launch(g)} aria-label={g.installed ? tr('{0} oyna', g.title) : tr('{0} kur', g.title)}>
@@ -272,7 +283,7 @@ export function LibraryView({ scope }: { scope: Scope }) {
                     <span className="tile-title">{g.title}</span>
                     <span className="tile-meta">
                       <span className="tile-plat" title={PLATFORMS[g.platform].name}><PlatformLogo id={g.platform} size={12} /></span>
-                      <TileFact g={g} sort={vp.sort} />
+                      <TileFact g={g} sort={byScore && vp.sort !== 'userScore' && vp.sort !== 'rating' ? 'metacritic' : vp.sort} />
                       {!g.installed && <span className="tile-remote" title={tr('Yüklü değil')}><CloudDownload size={13} strokeWidth={1.8} aria-label={tr('Yüklü değil')} /></span>}
                     </span>
                   </div>
@@ -288,6 +299,13 @@ export function LibraryView({ scope }: { scope: Scope }) {
       {scope.kind === 'all' && nActive === 0 && !q && <RetroShelf />}
     </div>
   );
+}
+
+/** Metacritic's own colours: green from 75, yellow from 50, red below */
+export function McBadge({ n }: { n: number | null }) {
+  if (n == null) return <span className="mc-badge is-none" title={tr('Metacritic yok')}>–</span>;
+  const tone = n >= 75 ? 'is-good' : n >= 50 ? 'is-mixed' : 'is-bad';
+  return <span className={`mc-badge ${tone} num`} title={`Metacritic ${n}`} aria-label={`Metacritic ${n}`}>{n}</span>;
 }
 
 /** under each cover: what the list is sorted by, so the order makes sense */
@@ -427,7 +445,7 @@ function LibraryTable({ games }: { games: Game[] }) {
                 <td><span className={`status status-${g.status}`}>{statusLabel(g.status)}</span></td>
                 <td className="muted">{primaryGenre(g) ?? <span className="dash">—</span>}</td>
                 <td>{g.rating != null ? <span className="cell-rating"><RatingBar value={g.rating} size="sm" /><span className="num">{score(g.rating)}</span></span> : <span className="dash">—</span>}</td>
-                <td className="r num">{g.metacritic ?? <span className="dash">—</span>}</td>
+                <td className="r num">{g.metacritic != null ? <McBadge n={g.metacritic} /> : <span className="dash">—</span>}</td>
                 <td className="r num">{t ? duration(t, { compact: true }) : <span className="dash">—</span>}</td>
                 <td className="muted">{ago(lastPlayed(g))}</td>
                 <td className="r num">{g.achievements ? `${g.achievements.unlocked} / ${g.achievements.total}` : <span className="dash">—</span>}</td>

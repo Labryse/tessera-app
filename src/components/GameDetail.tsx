@@ -1,6 +1,6 @@
 import { LiveButton } from './Session';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { FolderOpen, Image as ImageIcon, SquarePen, ArrowLeft, Check, ChevronLeft, ChevronRight, Download, Eye, Heart, Lock, Play, Plus, Shapes, Share2, X } from 'lucide-react';
+import { FolderOpen, Image as ImageIcon, SquarePen, ArrowLeft, Check, ChevronLeft, ChevronRight, Download, Eye, Heart, Lock, Play, Plus, Shapes, Share2, X, Trash2 } from 'lucide-react';
 import { isLightTheme, useStore } from '../store';
 import {
   PLATFORMS, isPixel, isSystem, lastPlayed, ratingWord, sessionMinutes, totalMinutes, tracksWithTessera,
@@ -37,7 +37,8 @@ const REVIEW = ['', tr('Son Derece Olumsuz'), tr('Çok Olumsuz'), tr('Olumsuz'),
 const compact = (n: number) => (n >= 1000 ? tr('{0} bin', (n / 1000).toLocaleString(locale, { maximumFractionDigits: n >= 10000 ? 0 : 1 })) : String(n));
 
 export function GameDetail({ id }: { id: string }) {
-  const { byId, back, launch, update, theme, demo, setMatchFor, playing } = useStore();
+  const { byId, back, launch, update, theme, demo, setMatchFor, playing, removeGame } = useStore();
+  const [sureRemove, setSureRemove] = useState(false);
   const g = byId.get(id);
   const [tab, setTab] = useState<Tab>(() => {
     const t = window.location.hash.split('/')[2] as Tab | undefined;
@@ -201,6 +202,14 @@ export function GameDetail({ id }: { id: string }) {
             {g.platform !== 'steam' && !demo && (
               <button className="icon-btn icon-btn-lg" aria-label={tr('Bilgileri eşleştir')} title={tr('Bilgileri eşleştir')} onClick={() => setMatchFor(g.id)}>
                 <SquarePen size={17} strokeWidth={1.7} />
+              </button>
+            )}
+            {g.platform === 'local' && !demo && (
+              <button className={`icon-btn icon-btn-lg ${sureRemove ? 'is-danger' : ''}`} onBlur={() => setSureRemove(false)}
+                aria-label={sureRemove ? tr('Kaldırmak için tekrar bas · dosyalar silinmez') : tr('Kütüphaneden kaldır')}
+                title={sureRemove ? tr('Kaldırmak için tekrar bas · dosyalar silinmez') : tr('Kütüphaneden kaldır')}
+                onClick={() => (sureRemove ? void removeGame(g.id) : setSureRemove(true))}>
+                <Trash2 size={17} strokeWidth={1.7} />
               </button>
             )}
             <button className="icon-btn icon-btn-lg" aria-label={tr('Özet kartı')} title={tr('Özet kartı')} onClick={() => openShare({ scope: 'game', gameId: g.id })}>

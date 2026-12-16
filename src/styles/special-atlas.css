@@ -1,0 +1,117 @@
+/* ================================================================ Atlas: a topographic field map
+   Contour lines on dark forest green, a faint graticule, trail-orange markers,
+   condensed map lettering and coordinates in a typewriter face. */
+
+html[data-theme='atlas'] {
+  color-scheme: dark;
+  --map: 'Oswald', 'Bahnschrift', 'Segoe UI', sans-serif;
+  --coord: 'Cascadia Mono', 'Consolas', monospace;
+  --radius-sheet: 10px; --radius-card: 6px; --radius-control: 5px; --radius-cover: 4px; --radius-chip: 4px;
+  --ground: #0f170f;
+  --surface: #142016;
+  --raised: #1c2b1d;
+  --active: #263a28;
+  --border: #2f4630;
+  --rule: #213222;
+  --control: #6f8f65;
+  --text: #ebe6cf;
+  --muted: #c3c5a8;
+  --faint: #95a07f;
+  --accent: #f2a541;
+  --accent-ink: #1a1205;
+  --accent-wash: #3a2d14;
+  --primary: #ebe6cf;
+  --primary-ink: #0f170f;
+  --positive: #9fd89f;
+  --negative: #ff8a65;
+  --cover-shade: rgba(5, 10, 5, 0.45);
+  --scrim: 4, 8, 4;
+  --dark: 1;
+  /* contour lines around two hills, drawn once */
+  --contours: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600' fill='none' stroke='%23b7d39a' stroke-width='1.1'%3E%3Cg opacity='0.16'%3E%3Cpath d='M180 160c60-40 150-20 170 40s-30 120-100 120-130-40-120-90 10-50 50-70z'/%3E%3Cpath d='M150 140c80-60 210-30 230 50s-40 170-140 170-180-60-160-130 30-60 70-90z'/%3E%3Cpath d='M120 120c100-80 260-40 290 60s-50 220-180 220-230-80-200-170 40-70 90-110z'/%3E%3Cpath d='M90 100c120-100 320-50 350 70s-60 270-220 270S-20 340 20 230s30-90 70-130z'/%3E%3Cpath d='M230 210c20-12 50-6 56 12s-10 36-32 36-40-12-38-28 4-12 14-20z'/%3E%3Cpath d='M470 430c40-20 90 0 95 40s-40 70-85 60-60-40-50-65 15-25 40-35z'/%3E%3Cpath d='M450 400c60-35 135-5 140 60s-60 105-125 90-90-65-75-100 25-35 60-50z'/%3E%3Cpath d='M430 370c80-50 180-10 185 80s-80 140-165 120-120-85-100-135 35-45 80-65z'/%3E%3C/g%3E%3C/svg%3E");
+}
+[data-theme='atlas'] body {
+  background-color: #0f170f;
+  background-image:
+    var(--contours),
+    linear-gradient(rgba(235, 230, 207, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(235, 230, 207, 0.035) 1px, transparent 1px),
+    radial-gradient(80% 70% at 30% 20%, #18261a, #0b120b 80%);
+  background-size: 600px 600px, 96px 96px, 96px 96px, auto;
+  background-attachment: fixed;
+}
+[data-theme='atlas'] ::selection { background: #f2a541; color: #1a1205; }
+
+/* ---------------------------------------------------------------- the map sheet */
+[data-theme='atlas'] .sheet {
+  background: linear-gradient(rgba(235, 230, 207, 0.028) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(90deg, rgba(235, 230, 207, 0.028) 1px, transparent 1px) 0 0 / 120px 120px, #142016;
+  border: 1px solid #34503a;
+  box-shadow: 0 0 0 4px #0f170f, 0 0 0 5px #2a3f2c, 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+}
+[data-theme='atlas'] .sheet-scroll::-webkit-scrollbar-thumb { background: #34503a; border-color: #142016; }
+[data-theme='atlas'] .sheet-scroll::-webkit-scrollbar-thumb:hover { background: #f2a541; }
+/* each page zooms in a little, like a map settling */
+[data-theme='atlas'] .page { animation: atlasZoom 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes atlasZoom { from { opacity: 0; transform: scale(1.012); } }
+
+/* ---------------------------------------------------------------- lettering */
+[data-theme='atlas'] h1, [data-theme='atlas'] .section-title, [data-theme='atlas'] .sc-title, [data-theme='atlas'] .panel-title,
+[data-theme='atlas'] .p2-heading, [data-theme='atlas'] .brand-name, [data-theme='atlas'] .modal-title, [data-theme='atlas'] .big-title,
+[data-theme='atlas'] .record-score-value, [data-theme='atlas'] .lib-group-title {
+  font-family: var(--map); font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em;
+}
+[data-theme='atlas'] h1 { font-size: 34px; line-height: 42px; padding-bottom: 10px; background: linear-gradient(90deg, #f2a541 0 10px, transparent 10px 16px) left bottom / 16px 2px repeat-x; }
+[data-theme='atlas'] .section-title, [data-theme='atlas'] .sc-title, [data-theme='atlas'] .panel-title, [data-theme='atlas'] .lib-group-title { font-size: 17px; display: flex; align-items: center; gap: 9px; }
+/* a summit marker before each heading */
+[data-theme='atlas'] .section-title::before, [data-theme='atlas'] .sc-title::before, [data-theme='atlas'] .panel-title::before, [data-theme='atlas'] .lib-group-title::before {
+  content: ''; flex: none; width: 10px; height: 9px; background: #f2a541; clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+[data-theme='atlas'] .brand-name { font-size: 19px; letter-spacing: 0.18em; }
+[data-theme='atlas'] .nav-heading { font-family: var(--coord); text-transform: uppercase; letter-spacing: 0.12em; font-size: 10.5px; color: #7f8f6c; }
+[data-theme='atlas'] .title-meta, [data-theme='atlas'] .tile-meta, [data-theme='atlas'] .nav-count { font-family: var(--coord); font-size: 11.5px; }
+
+/* ---------------------------------------------------------------- menu */
+[data-theme='atlas'] .nav-item:hover { background: rgba(235, 230, 207, 0.05); }
+[data-theme='atlas'] .nav-item.is-active { background: rgba(242, 165, 65, 0.1); color: #f6e7c8; box-shadow: inset 0 0 0 1px rgba(242, 165, 65, 0.45); }
+[data-theme='atlas'] .nav-item.is-active .nav-icon { color: #f2a541; }
+
+/* ---------------------------------------------------------------- controls */
+[data-theme='atlas'] .btn { background: transparent; border: 1px solid #4a6a4c; color: #ebe6cf; }
+[data-theme='atlas'] .btn:hover { border-color: #f2a541; background: rgba(242, 165, 65, 0.08); }
+[data-theme='atlas'] .btn-ghost { border-color: transparent; }
+[data-theme='atlas'] .btn-primary, [data-theme='atlas'] .btn-accent { background: #f2a541; border-color: #f2a541; color: #1a1205; font-weight: 700; }
+[data-theme='atlas'] .btn-primary:hover, [data-theme='atlas'] .btn-accent:hover { background: #f7b85e; filter: none; opacity: 1; }
+[data-theme='atlas'] .search-trigger, [data-theme='atlas'] .field { background: rgba(10, 16, 10, 0.55); border: 1px solid #34503a; }
+[data-theme='atlas'] .field:focus-within { border-color: #f2a541; }
+[data-theme='atlas'] .field input { caret-color: #f2a541; }
+[data-theme='atlas'] kbd { font-family: var(--coord); }
+[data-theme='atlas'] .chip.is-on, [data-theme='atlas'] .find-chips button[aria-pressed='true'], [data-theme='atlas'] .p2-chips button[aria-pressed='true'] { background: #f2a541; border-color: #f2a541; color: #1a1205; }
+[data-theme='atlas'] .chip.is-on .chip-n { color: #4a3410; }
+[data-theme='atlas'] .segmented button[aria-pressed='true'] { background: #2f4a33; color: #f6e7c8; box-shadow: inset 0 -2px 0 #f2a541; }
+[data-theme='atlas'] .switch { background: #1c2b1d; box-shadow: inset 0 0 0 1px #4a6a4c; }
+[data-theme='atlas'] .switch-knob { background: #95a07f; }
+[data-theme='atlas'] .switch.is-on { background: #f2a541; box-shadow: none; }
+[data-theme='atlas'] .switch.is-on .switch-knob { background: #1a1205; }
+/* bars as a marked trail */
+[data-theme='atlas'] .progress { height: 6px; border-radius: 0; background: repeating-linear-gradient(90deg, #2f4630 0 8px, transparent 8px 12px); }
+[data-theme='atlas'] .progress span { border-radius: 0; background: repeating-linear-gradient(90deg, #f2a541 0 8px, transparent 8px 12px); }
+[data-theme='atlas'] .rating-fill { background: #f2a541; }
+[data-theme='atlas'] .rating-seg { background: #263a28; }
+
+/* ---------------------------------------------------------------- cards and covers */
+[data-theme='atlas'] .panel, [data-theme='atlas'] .fc, [data-theme='atlas'] .find-cat { background: rgba(28, 43, 29, 0.55); border-color: #2f4630; }
+[data-theme='atlas'] .tile-cover::after { box-shadow: inset 0 0 0 1px rgba(235, 230, 207, 0.12); }
+[data-theme='atlas'] .tile-hit:hover .tile-cover { outline: 1.5px dashed #f2a541; outline-offset: 4px; box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.8); }
+[data-theme='atlas'] .big-tile.is-focus { box-shadow: 0 0 0 2px #f2a541, 0 0 0 6px rgba(242, 165, 65, 0.2); }
+
+/* ---------------------------------------------------------------- windows */
+[data-theme='atlas'] .modal, [data-theme='atlas'] .palette, [data-theme='atlas'] .ctx-menu {
+  background: #142016; backdrop-filter: none; border: 1px solid #34503a;
+  box-shadow: 0 0 0 4px #0f170f, 0 0 0 5px #2a3f2c, 0 30px 80px -20px rgba(0, 0, 0, 0.75);
+}
+[data-theme='atlas'] .ctx-item:hover, [data-theme='atlas'] .ctx-item:focus-visible, [data-theme='atlas'] .palette-item.is-on { background: rgba(242, 165, 65, 0.12); box-shadow: inset 2px 0 0 #f2a541; }
+[data-theme='atlas'] .toast { background: #1c2b1d; color: #ebe6cf; border: 1px solid #f2a541; font-family: var(--coord); font-size: 12.5px; }
+
+@media (prefers-reduced-motion: reduce) { [data-theme='atlas'] .page { animation: none; } }
+html.reduce-motion[data-theme='atlas'] .page { animation: none; }

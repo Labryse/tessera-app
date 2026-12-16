@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
-import { Bug, CloudUpload, Check, Database, Download, Upload, Info, LayoutGrid, Link2, Palette, Play, Volume2, X } from 'lucide-react';
-import { useStore, THEMES, type SettingsSection, type ThemeId } from '../store';
+import { Bug, CloudUpload, Check, Database, Download, Upload, Info, LayoutGrid, Link2, Moon, Palette, Play, Sun, Volume2, X } from 'lucide-react';
+import { isLightTheme, useStore, THEMES, type SettingsSection, type ThemeId } from '../store';
 import { Modal } from './Modal';
 import { AccountsPanel } from './AccountsReal';
 import { SaveSync } from './SaveSync';
@@ -43,6 +43,16 @@ const PREVIEW: Record<ThemeId, { ground: string; surface: string; raised: string
   notebook: { ground: '#c9b48f', surface: '#fdfbf3', raised: '#f4eedd', text: '#1f2a44', accent: '#2f5fd0', radius: 3 },
   classic: { ground: '#008080', surface: '#c0c0c0', raised: '#ffffff', text: '#000080', accent: '#000080', radius: 0, edge: '#808080' },
   deco: { ground: '#0a0a0c', surface: '#111114', raised: '#242226', text: '#f1e8d4', accent: '#d4af37', radius: 0, edge: '#8a6d22' },
+  sumi: { ground: '#e6dcc8', surface: '#f7f2e7', raised: '#efe7d6', text: '#1c1a17', accent: '#b8321f', radius: 4, edge: '#cdbfa3',
+    bg: 'radial-gradient(55% 45% at 88% 8%, rgba(28,26,23,0.16), transparent 70%), #e6dcc8' },
+  synth: { ground: '#0d0221', surface: 'rgba(16,4,38,0.92)', raised: '#2c1263', text: '#f6ecff', accent: '#ff2a8a', radius: 6, edge: '#4a2490',
+    bg: 'radial-gradient(22% 30% at 50% 70%, #ffb347, #ff2a8a 70%, transparent 72%), linear-gradient(180deg, #0d0221 0%, #3a0a5e 68%, #0d0221 68.5%), #0d0221' },
+  riso: { ground: '#efe8da', surface: '#fbf8f1', raised: '#ff48b0', text: '#1f2a5c', accent: '#ff48b0', radius: 2, edge: '#1f2a5c',
+    bg: 'radial-gradient(circle, rgba(255,72,176,0.6) 1.2px, transparent 1.6px) 0 0 / 7px 7px, #efe8da' },
+  comic: { ground: '#ffd23f', surface: '#fffdf6', raised: '#fff3c4', text: '#111111', accent: '#e63946', radius: 4, edge: '#111111',
+    bg: 'radial-gradient(circle, #f77f00 1.4px, transparent 1.8px) 0 0 / 8px 8px, #ffd23f' },
+  atlas: { ground: '#0f170f', surface: '#142016', raised: '#263a28', text: '#ebe6cf', accent: '#f2a541', radius: 5, edge: '#34503a',
+    bg: 'repeating-radial-gradient(circle at 30% 35%, transparent 0 9px, rgba(183,211,154,0.18) 9px 10px), #0f170f' },
 };
 
 
@@ -93,7 +103,7 @@ export function SettingsPanel() {
 }
 
 function Appearance() {
-  const { theme: base, setTheme, prefs, setPref } = useStore();
+  const { theme: base, setTheme, prefs, setPref, themeAuto, setThemeAuto } = useStore();
   const { active } = useCustomThemes();
   const theme = active ? null : base;
   return (
@@ -106,7 +116,14 @@ function Appearance() {
           const p = PREVIEW[t.id];
           return (
             <button key={t.id} role="radio" aria-checked={theme === t.id} className={`theme-card ${theme === t.id ? 'is-on' : ''}`}
-              onClick={() => { setCustom(null); setTheme(t.id); }} style={{ '--i': i } as CSSProperties}>
+              onClick={() => {
+                setCustom(null);
+                setTheme(t.id);
+                if (themeAuto) setThemeAuto({ ...themeAuto, [isLightTheme(t.id) ? 'light' : 'dark']: t.id });
+              }} style={{ '--i': i } as CSSProperties}>
+              {themeAuto && (themeAuto.light === t.id || themeAuto.dark === t.id) && (
+                <span className="theme-slot">{themeAuto.light === t.id ? <Sun size={12} strokeWidth={2} /> : <Moon size={12} strokeWidth={2} />}{themeAuto.light === t.id ? tr('Gündüz') : tr('Gece')}</span>
+              )}
               <span className={`theme-mini theme-mini-${t.id}`} style={{ background: p.bg ?? p.ground }} aria-hidden="true">
                 <span className="theme-mini-side">
                   <span style={{ background: p.text, opacity: 0.8, width: '60%' }} />
@@ -133,6 +150,15 @@ function Appearance() {
       ))}
       <CustomThemes />
       <div className="set-group">
+        <Toggle label={tr('Windows’un açık/koyu moduna uy')}
+          hint={themeAuto ? tr('Gündüz {0}, gece {1}. Bir temaya tıklamak kendi tarafını değiştirir.', THEMES.find((t) => t.id === themeAuto.light)?.name ?? '', THEMES.find((t) => t.id === themeAuto.dark)?.name ?? '') : tr('Bir açık bir koyu tema seç, Windows değiştikçe kendiliğinden geçsin')}
+          on={!!themeAuto}
+          onChange={(v) => {
+            if (!v) { setThemeAuto(null); return; }
+            setCustom(null);
+            const cur = base;
+            setThemeAuto({ light: isLightTheme(cur) ? cur : 'linen', dark: isLightTheme(cur) ? 'graphite' : cur });
+          }} />
         <Choice<Lang> label={tr('Dil')} value={lang} options={LANGS.map((l) => ({ id: l.id, label: l.name }))} onChange={(v) => { if (v !== lang) void setLang(v, 'settings:appearance'); }} />
         <Choice label={tr('Animasyonlar')} value={prefs.motion}
           options={[{ id: 'full', label: tr('Tam') }, { id: 'reduced', label: tr('Az') }]} onChange={(v) => setPref('motion', v)} />
@@ -153,7 +179,8 @@ function Background() {
   };
   return (
     <div className="set-group">
-      <Toggle label={tr('Windows açılınca başlat')} hint={tr('Tepside sessizce açılır; süreler ve istek listesi takip edilir')} on={p.autostart} onChange={(v) => set('autostart', v)} />
+      <Toggle label={tr('Windows açılınca başlat')} hint={tr('Süreler ve istek listesi hep takip edilir')} on={p.autostart} onChange={(v) => set('autostart', v)} />
+      {p.autostart && <Toggle label={tr('Açılışta pencereyi gösterme')} hint={tr('Saatin yanındaki simgede sessizce başlar')} on={p.startHidden} onChange={(v) => set('startHidden', v)} />}
       <Toggle label={tr('Kapatınca tepside çalışsın')} hint={p.closeToTray ? tr('Pencereyi kapatmak Tessera’yı kapatmaz; çıkmak için tepsi simgesine sağ tıkla') : tr('Pencereyi kapatmak Tessera’yı kapatır')} on={p.closeToTray} onChange={(v) => set('closeToTray', v)} />
       <Toggle label={tr('İstek listesi bildirimleri')} hint={tr('İndirime giren ya da çıkan oyunlar için Windows bildirimi')} on={p.notifyWishlist} onChange={(v) => set('notifyWishlist', v)} />
       <Toggle label={tr('Ucuzlayan oyun bildirimleri')} hint={tr('Mağaza’da istek listene eklediğin bir oyun ucuzlayınca')} on={p.notifyTracked} onChange={(v) => set('notifyTracked', v)} />
